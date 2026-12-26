@@ -104,14 +104,7 @@
 	const busy = $derived(drag?.id ?? open ?? typing);
 	$effect(() => live?.busy(busy));
 
-	// For reading, a page starts at its first tile, so that they're in the middle together.
-	const least = (side: 'x' | 'y') => (fixed ? Math.min(...tiles.map((tile) => tile[side])) : 0);
-	const now = $derived.by(() => {
-		if (drag) return drag.to;
-		if (phone) return laid;
-		const [left, top] = [least('x'), least('y')];
-		return tiles.map((tile) => ({ ...tile, x: tile.x - left, y: tile.y - top }));
-	});
+	const now = $derived(drag?.to ?? laid);
 	const size = $derived(extent(now));
 	const tall = $derived(extent(phone ? now : placed).rows);
 	// Nor does a phone show the rows left empty at the top, except while it's arranged.
@@ -424,11 +417,6 @@
 		height: calc(var(--h) * var(--cell) - var(--gap));
 		border-radius: 32px;
 	}
-	/* What's only for reading is in the middle of the window. */
-	.fixed .spot {
-		translate: max(0px, (100vw - var(--gap) - var(--columns) * var(--cell)) / 2)
-			max(0px, (100dvh - var(--gap) - var(--rows) * var(--cell)) / 2);
-	}
 	.tile,
 	.target {
 		transition: 0.4s var(--spring);
@@ -520,9 +508,6 @@
 			order: calc(var(--y) * 100 + var(--x));
 			width: auto;
 			height: auto;
-		}
-		.fixed .spot {
-			translate: none;
 		}
 	}
 	/* Under the phone there's room for what's at the bottom of the window. */
