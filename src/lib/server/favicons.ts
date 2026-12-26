@@ -1,4 +1,4 @@
-import { kept, start, tags } from './sites';
+import { kept, start, tags } from '$lib/server/sites';
 
 // The favicon of each site that the pages link to, by its host. Without one here the browser
 // tries the usual address, /favicon.ico.

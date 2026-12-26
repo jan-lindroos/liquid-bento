@@ -2,7 +2,7 @@ import { today } from '$lib/days';
 import { narrow } from '$lib/page/grid';
 import { favicons } from '$lib/server/favicons';
 import { uploads } from '$lib/server/pictures';
-import { read, type Page } from '$lib/server/store';
+import type { Page } from '$lib/server/store';
 import { kinds } from '$lib/tiles/kinds';
 import { render } from '$lib/tiles/note/render';
 import type { File, Free, Note, Shown, Spot, Tile, Vote } from '$lib/types';
@@ -38,8 +38,7 @@ export function check(sent: Record<string, unknown>, tiles: Tile[], owner: boole
 		if (was?.type === type) return { ...was, ...base };
 		if (!owner) throw new Error(`Only the owner can add a ${name.toLowerCase()}.`);
 	}
-	const all = () => [...tiles, ...read().pages.flatMap((page) => page.tiles)];
-	return { ...base, type, ...clean(sent, { tiles: all, uploads }) } as Tile;
+	return { ...base, type, ...clean(sent, { uploads }) } as Tile;
 }
 
 // What was last made of each note, by its tile's id. Everyone's sent all of a page whenever

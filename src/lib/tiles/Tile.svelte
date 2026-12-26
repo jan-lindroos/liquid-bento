@@ -60,7 +60,7 @@
 	async function close() {
 		writing = false;
 		await tick();
-		tools?.querySelector('button')?.focus({ preventScroll: true });
+		tools?.querySelector<HTMLElement>('button:not([popovertarget])')?.focus({ preventScroll: true });
 	}
 
 	// Settings come out of the side that their button is on.
@@ -113,17 +113,19 @@
 		<p>The calendar can’t be read just now.</p>
 	{/if}
 </div>
+{#snippet setting()}
+	<button class="bead" popovertarget="settings-{id}" aria-label="Settings" title="Settings">
+		<Icon name="settings" />
+	</button>
+{/snippet}
 {#if !fixed && !lit}
 	<div class="tools" bind:this={tools}>
+		{#if type === 'poll'}{@render setting()}{/if}
 		{#if kind.by === 'writing'}
 			{#if writing}{@render tool('Done', 'tick', () => (writing = false))}
 			{:else}{@render tool('Write', 'edit', write)}{/if}
 		{:else if kind.by === 'settings'}
-			{#if settings}
-				<button class="bead" popovertarget="settings-{id}" aria-label="Settings" title="Settings">
-					<Icon name="settings" />
-				</button>
-			{/if}
+			{#if settings}{@render setting()}{/if}
 		{:else if tile.picture && writing}
 			<button class="bead" form="to-{id}" aria-label="Done" title="Done"><Icon name="tick" /></button>
 		{:else if tile.picture}
@@ -137,7 +139,19 @@
 	<i data-edge="bottom"></i>
 	<i data-edge="corner"><svg viewBox="0 0 48 48"><path d="M20.67 7.52A22 22 0 0 1 7.52 20.67" /></svg></i>
 {/if}
-{#if kind.by === 'settings' && settings}
+{#if type === 'poll' && !fixed && !lit}
+	<div class="popup" popover id="settings-{id}" ontoggle={pour}>
+		<label class="row several">
+			Several can be chosen
+			<input
+				type="checkbox"
+				role="switch"
+				checked={tile.many === true}
+				onchange={({ currentTarget }) => onchange({ many: currentTarget.checked || undefined })}
+			/>
+		</label>
+	</div>
+{:else if kind.by === 'settings' && settings}
 	<div
 		class="popup"
 		popover
@@ -156,28 +170,28 @@
 		overflow: hidden;
 	}
 	p {
-		margin: 24px 26px;
+		margin: 24px var(--gutter);
 		color: var(--grey);
 	}
-	/* A calendar's settings are beside it, on the side with room and as low as they fit. If
-	   there's none, or on a phone, they're where the page's own are. */
+	.several {
+		justify-content: space-between;
+	}
+	/* A tile's settings come out under their button, or over it, to the side with room. If they
+	   fit in neither they're where the page's own are. */
+	[popovertarget] {
+		anchor-name: --settings;
+	}
 	.popup {
+		position-anchor: --settings;
+		inset: calc(anchor(bottom) + 8px) auto auto anchor(left);
+		position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline, --middle;
 		width: 240px;
+		margin: 0;
 		cursor: auto;
 	}
-	@media (min-width: 861px) {
-		.popup {
-			position-anchor: --tile;
-			inset: max(20px, anchor(top)) 14px 60px calc(anchor(right) + 12px);
-			justify-self: start;
-			position-try-fallbacks: flip-inline, --low, --low flip-inline, --corner;
-		}
-	}
-	@position-try --low {
-		top: auto;
-	}
-	@position-try --corner {
-		inset: auto 14px 60px auto;
+	@position-try --middle {
+		inset: auto 0 60px;
+		margin: auto;
 	}
 
 	.lit :global(label) {

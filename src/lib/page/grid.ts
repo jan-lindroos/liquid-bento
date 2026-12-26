@@ -37,8 +37,9 @@ export function arrange<T extends Spot & { id: string }>(tile: T, all: T[], colu
 		for (let y = 0; y <= rows; y++)
 			for (let x = 0; x <= columns - other.w; x++) {
 				const far = Math.abs(x - other.x) + 2 * Math.abs(y - other.y);
+				if (far >= least) continue;
 				const spot = { ...other, x, y };
-				if (far < least && free(spot)) [best, least] = [spot, far];
+				if (free(spot)) [best, least] = [spot, far];
 			}
 		placed.set(other.id, best);
 	}

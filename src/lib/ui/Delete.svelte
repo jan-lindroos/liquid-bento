@@ -57,9 +57,7 @@
 	b {
 		min-width: 0;
 		overflow: hidden;
-		font-size: 14px;
-		font-weight: 500;
-		line-height: 18px;
+		font: 500 var(--small);
 		white-space: nowrap;
 	}
 </style>

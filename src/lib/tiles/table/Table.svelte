@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { tick as settled } from 'svelte';
 	import { isDay } from '../../days';
+	import { clamp } from '../../page/grid';
+	import { track } from '../../page/track';
 	import type { Note, Row, Shown, Table } from '../../types';
 	import Days from '../../ui/Days.svelte';
 	import Delete from '../../ui/Delete.svelte';
+	import Grip, { moved } from '../../ui/Grip.svelte';
 	import Icon from '../../ui/Icon.svelte';
 	import { due, tick } from '../../ui/marks';
 	import { newId } from '../clean';
@@ -62,6 +65,39 @@
 		onchange({ columns: [...columns, { id: `column-${n}`, name: 'New column', type: 'text' }] });
 	}
 
+	// Once one column's been given a width they all have one, so that only that one changes. What's
+	// left of the tile is after the last. A date has to fit.
+	let sizing = $state.raw<Record<string, number>>();
+	const fit = ({ type }: Table['columns'][number], width = 140) => clamp(width, type === 'date' ? 120 : 60, 1000);
+	const widths = $derived(
+		sizing || columns.some(({ width }) => width)
+			? columns.map((column) => fit(column, sizing?.[column.id] ?? column.width))
+			: undefined
+	);
+	const whole = $derived(widths && widths.reduce((sum, width) => sum + width, fixed ? 0 : 34));
+	function size(event: PointerEvent & { currentTarget: HTMLElement }, column: Table['columns'][number]) {
+		if (event.button) return;
+		// The tile isn't moved, and nothing's selected.
+		event.stopPropagation();
+		event.preventDefault();
+		event.currentTarget.setPointerCapture(event.pointerId);
+		const cells = [...event.currentTarget.closest('tr')!.children] as HTMLElement[];
+		const was = Object.fromEntries(columns.map(({ id }, n) => [id, cells[n].offsetWidth]));
+		onbusy(true);
+		track(
+			({ clientX }) => {
+				const width = Math.round(was[column.id] + clientX - event.clientX);
+				if (sizing || Math.abs(clientX - event.clientX) > 3) sizing = { ...was, [column.id]: fit(column, width) };
+			},
+			(stay) => {
+				const to = sizing;
+				sizing = undefined;
+				if (to && stay) onchange({ columns: columns.map((one) => ({ ...one, width: to[one.id] ?? one.width })) });
+				onbusy(false);
+			}
+		);
+	}
+
 	// Only for whoever sorts it. The order is as it was then, so that a row stays where it is
 	// while it's written in. A third press puts it back.
 	let sort = $state.raw<{ column: string; back: boolean; ids: string[] }>();
@@ -78,19 +114,25 @@
 	}
 	const shown = $derived.by(() => {
 		if (!sort) return rows;
-		const { ids } = sort;
-		const place = ({ id }: Row) => (ids.includes(id) ? ids.indexOf(id) : ids.length);
+		const places = new Map(sort.ids.map((id, n) => [id, n]));
+		const place = ({ id }: Row) => places.get(id) ?? places.size;
 		return rows.toSorted((a, b) => place(a) - place(b));
 	});
 
 	// The cell whose day is being chosen.
 	let dating = $state('');
+	function choose(row: string, column: string, day: string) {
+		set(row, column, day);
+		document.getElementById(dating)?.hidePopover();
+	}
 	const typed = ({ target }: FocusEvent) => (target as Element).matches('input:not([type=checkbox])');
 </script>
 
 {#snippet front()}
 	<div
 		class="table"
+		class:sized={widths}
+		style:width={whole && `max(100%, ${whole}px)`}
 		onfocusin={(event) => typed(event) && onbusy(true)}
 		onfocusout={() => dating || onbusy(false)}
 		{@attach () => () => onbusy(false)}
@@ -98,9 +140,10 @@
 		<table>
 			<thead>
 				<tr>
-					{#each columns as { id, name, type } (id)}
+					{#each columns as column, n (column.id)}
+						{@const { id, name, type } = column}
 						{@const by = sort?.column === id ? sort : undefined}
-						<th aria-sort={by ? (by.back ? 'descending' : 'ascending') : undefined}>
+						<th aria-sort={by ? (by.back ? 'descending' : 'ascending') : undefined} style:width={widths && `${widths[n]}px`}>
 							{#if writing}
 								<input
 									aria-label="Name of the column"
@@ -110,6 +153,11 @@
 								/>
 								{#if id !== first}
 									<div class="column">
+										<!-- The first is what a row's called by, so it stays. -->
+										<Grip
+											what={name || 'No name'}
+											onmove={(to) => onchange({ columns: [columns[0], ...moved(columns.slice(1), id, to)] })}
+										/>
 										<select
 											aria-label="What’s in {name}"
 											value={type}
@@ -125,12 +173,16 @@
 								{/if}
 							{:else}
 								<button class="sort" class:back={by?.back} title="Sort by {name}" onclick={() => order(id)}>
-									{name || 'No name'}{#if by}<Icon name="left" />{/if}
+									<span>{name || 'No name'}</span>{#if by}<Icon name="left" />{/if}
 								</button>
+							{/if}
+							{#if !fixed}
+								<!-- svelte-ignore a11y_no_static_element_interactions -->
+								<i class="side" class:held={sizing} title="Drag to resize" onpointerdown={(event) => size(event, column)}></i>
 							{/if}
 						</th>
 					{/each}
-					{#if !fixed}
+					{#if !fixed || widths}
 						<th>
 							{#if writing}
 								<button class="bead" aria-label="Add a column" title="Add a column" onclick={widen}>
@@ -148,9 +200,16 @@
 						{#each columns as { id, name, type } (id)}
 							{@const cell = cells[id]}
 							<td class={type}>
+								<!-- While they're sorted the order isn't theirs. -->
+								{#if id === first && !fixed && !sort}
+									<div class="move" class:writing>
+										<Grip what={title} onmove={(to) => onchange({ rows: moved(rows, row, to) })} {onbusy} />
+									</div>
+								{/if}
 								{#if type === 'tick'}
 									<label>
 										<input
+											class="ring"
 											type="checkbox"
 											aria-label="{name}, {title}"
 											checked={cell === true}
@@ -179,19 +238,10 @@
 											{#if dating === at}
 												<Days
 													from={isDay(cell) ? cell : ''}
-													onchoose={(day) => {
-														set(row, id, day);
-														document.getElementById(at)?.hidePopover();
-													}}
+													onchoose={(day) => choose(row, id, day)}
 												/>
 												{#if cell}
-													<button
-														class="none"
-														onclick={() => {
-															set(row, id, '');
-															document.getElementById(at)?.hidePopover();
-														}}>No date</button
-													>
+													<button class="none" onclick={() => choose(row, id, '')}>No date</button>
 												{/if}
 											{/if}
 										</div>
@@ -213,12 +263,23 @@
 							<td class="end" class:writing>
 								<Delete what={title} ondelete={() => onchange({ rows: rows.filter(({ id }) => id !== row) })} />
 							</td>
+						{:else if widths}
+							<td></td>
 						{/if}
 					</tr>
 				{/each}
 			</tbody>
 		</table>
 		{#if !fixed}<button class="new" onclick={add}><Icon name="add" />New row</button>{/if}
+		{#if !fixed && sort}
+			<button
+				class="new"
+				onclick={() => {
+					onchange({ rows: shown });
+					sort = undefined;
+				}}><Icon name="tick" />Keep this order</button
+			>
+		{/if}
 	</div>
 {/snippet}
 
@@ -227,6 +288,7 @@
 <style>
 	/* Its lines, to-dos and dates are as in a note. */
 	.table {
+		--row: 34px;
 		width: max-content;
 		min-width: 100%;
 		max-width: none;
@@ -239,16 +301,17 @@
 	}
 	.table :is(th, td) {
 		position: relative;
-		height: 38px;
+		height: var(--row);
 		box-sizing: border-box;
-		padding: 3px 20px 3px 0;
+		padding: 2px 16px 2px 0;
 	}
 	.table tbody tr:last-child td {
 		border-bottom: 1px solid var(--line);
 	}
 	.table th {
+		height: auto;
 		vertical-align: top;
-		padding-block: 6px;
+		padding-block: 0 4px;
 	}
 	input:not([type]) {
 		field-sizing: content;
@@ -269,18 +332,59 @@
 		max-width: 300px;
 		white-space: normal;
 	}
-	td:first-child {
-		font-weight: 500;
+	/* Between two columns, in the space there. */
+	.side {
+		position: absolute;
+		inset: 0 0 4px auto;
+		width: 16px;
+		cursor: col-resize;
+		touch-action: none;
+	}
+	.side::after {
+		content: '';
+		position: absolute;
+		/* As thick as what a tile's resized by. */
+		inset: 4px 6px 4px 7px;
+		border-radius: 2px;
+		background: var(--mark);
+		opacity: 0;
+		transition: opacity 0.15s;
+	}
+	:is(.side:hover, .side.held)::after {
+		opacity: 1;
+	}
+	.sized table {
+		table-layout: fixed;
+	}
+	.sized input:not([type]) {
+		width: calc(100% + 6px);
+		min-width: 0;
+		max-width: none;
+	}
+	.sized td.text > span {
+		min-width: 0;
+		max-width: none;
+		overflow-wrap: anywhere;
+	}
+	.sized select {
+		flex: 1;
+		min-width: 0;
 	}
 	.sort {
 		display: flex;
 		align-items: center;
 		gap: 4px;
+		max-width: 100%;
 		min-height: 26px;
 		color: var(--grey);
 		font-weight: 500;
 	}
+	.sort span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 	.sort :global(.icon) {
+		flex: none;
 		width: 12px;
 		height: 12px;
 		rotate: 90deg;
@@ -288,6 +392,9 @@
 	}
 	.sort.back :global(.icon) {
 		rotate: -90deg;
+	}
+	.new {
+		min-height: var(--row);
 	}
 	:is(.sort, .new):hover {
 		color: var(--ink);
@@ -297,6 +404,12 @@
 		align-items: center;
 		gap: 4px;
 	}
+	.column :global(.grip) {
+		flex: none;
+		width: 16px;
+		height: 26px;
+		margin-left: -4px;
+	}
 	select {
 		margin-left: -4px;
 		border: 0;
@@ -305,8 +418,10 @@
 		font: inherit;
 	}
 	.table label {
+		--space: 0px;
 		width: 20px;
 		height: 20px;
+		line-height: 20px;
 		padding-left: 0;
 	}
 	/* What a day is chosen by is over its chip, and the month comes out from under it. */
@@ -353,8 +468,7 @@
 		border-radius: 17px;
 		background: var(--fill);
 		color: var(--grey);
-		font-size: 14px;
-		font-weight: 500;
+		font: 500 var(--small);
 	}
 	.none:hover {
 		color: var(--ink);
@@ -370,22 +484,42 @@
 	}
 	.end :global(.bead) {
 		position: absolute;
-		top: 6px;
+		top: calc((var(--row) - 26px) / 2);
 		right: 0;
 	}
+	/* Beside the row, in the space at the tile's side. */
+	.move {
+		position: absolute;
+		top: 0;
+		left: -23px;
+	}
+	.move :global(.grip) {
+		width: 20px;
+		height: var(--row);
+	}
 	@media (hover: hover) {
+		tr:not(:hover) .move:not(.writing, :has(:focus-visible)) {
+			opacity: 0;
+		}
 		tr:not(:hover) .end:not(.writing, :has(:focus-visible)) :global(.bead) {
 			opacity: 0;
 		}
 	}
 	@media (hover: none) {
+		/* Nothing's pointed at there, so it's always seen. */
+		.side::after {
+			background: var(--line);
+			opacity: 1;
+		}
+		.table {
+			--row: 38px;
+		}
+		.move:not(.writing),
 		.end:not(.writing) :global(.bead) {
 			visibility: hidden;
 		}
-	}
-	@media (pointer: coarse) {
-		.table label {
-			padding-block: 0;
+		.table .end:not(.writing) {
+			width: 0;
 		}
 	}
 </style>

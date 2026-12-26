@@ -75,17 +75,8 @@
 	{#snippet settings(id)}<Calendars path="/shared/calendar?magic={data.id}&tile={id}" free={tiles.find((one) => one.id === id)?.free} />{/snippet}
 </Bento>
 
-<!-- Where one is, and on the other side what there is to do there. -->
-<div class="corner left">
-	<div class="bubble">
-		<button popovertarget="pages" title="Pages">
-			<Icon name="pages" />
-			<span>{main ? 'Home' : settings.name || 'No name'}</span>
-		</button>
-	</div>
-</div>
 <Pages {pages} current={id} onproblem={(text) => (failed = text)} />
-<div class="corner">
+<div class="manage">
 	<span role="status">{failed || problem}</span>
 	<div class="bubble">
 		<div class="layout">
@@ -94,6 +85,7 @@
 			</Choice>
 		</div>
 		<button popovertarget="settings" aria-label="Settings" title="Settings"><Icon name="settings" /></button>
+		<button popovertarget="pages" aria-label="Pages" title="Pages"><Icon name="pages" /></button>
 	</div>
 </div>
 
@@ -113,19 +105,14 @@
 {/snippet}
 
 <div class="popup" popover id="settings">
+	<h3>Name</h3>
 	<input
-		class="name"
+		class="row field"
 		aria-label="Name"
 		placeholder={main ? 'Name of the site' : 'Name'}
 		bind:value={settings.name}
 		oninput={soon}
 	/>
-	<div class="row link">
-		<span>{address.replace(/^https?:\/\//, '')}</span>
-		<button aria-label="Copy the link" title="Copy the link" onclick={copy}>
-			<Icon name={copied ? 'tick' : 'copy'} />
-		</button>
-	</div>
 	<label class="row favicon">
 		Favicon
 		<input
@@ -137,7 +124,7 @@
 			}}
 		/>
 		{#if settings.favicon}
-			<button class="bead" aria-label="Back to the usual one" title="Back to the usual one" onclick={() => dress()}>
+			<button class="bead" aria-label="Remove the favicon" title="Remove" onclick={() => dress()}>
 				<Icon name="close" />
 			</button>
 		{/if}
@@ -146,6 +133,13 @@
 			<Icon name="edit" />
 		</span>
 	</label>
+	<h3>Sharing</h3>
+	<div class="row link">
+		<span>{address.replace(/^https?:\/\//, '')}</span>
+		<button class="bead" aria-label="Copy the link" title="Copy the link" onclick={copy}>
+			<Icon name={copied ? 'tick' : 'copy'} />
+		</button>
+	</div>
 	{#if !main}
 		{@render toggle('Link works', !settings.off, (on) => (settings.off = !on))}
 		{@render toggle('Visitors can edit', !settings.fixed, (on) => (settings.fixed = !on))}
@@ -153,68 +147,50 @@
 </div>
 
 <style>
-	/* They float above the tiles, level with the line at the bottom of every page, and as far
-	   from the side of the window as from its bottom. On a phone they're under the line. */
-	.corner {
+	/* Out of its button, which is the last but one in the bar. */
+	#settings {
+		transform-origin: calc(50% + 57px) 100%;
+	}
+	@media (max-width: 860px) {
+		#settings {
+			transform-origin: calc(50% - 22px) 100%;
+		}
+	}
+	/* It floats above the tiles in the middle, level with the line at the bottom of every page,
+	   which makes way for it. On a phone it's under the line. */
+	.manage {
 		--high: 38px;
 		position: fixed;
 		z-index: 5;
-		right: 14px;
-		bottom: 14px;
-		gap: 12px;
-	}
-	.corner.left {
-		right: auto;
-		left: 14px;
+		inset: auto 0 14px;
+		width: fit-content;
+		margin: auto;
 	}
 	@media (max-width: 860px) {
-		:global(body:has(.corner)) {
+		:global(body:has(.manage)) {
 			--footer: 106px;
 		}
-		.corner {
+		.manage {
 			--high: 44px;
-			right: 16px;
 			bottom: 16px;
 		}
-		.corner.left {
-			left: 16px;
-		}
 	}
-	/* What's in them is as far from their edge all round. */
-	.corner,
+	/* What's in it is as far from its edge all round. */
 	.bubble {
 		display: flex;
 		align-items: center;
-	}
-	.bubble {
 		height: var(--high);
-		box-shadow:
-			0 1px 3px rgb(20 30 60 / 0.1),
-			0 6px 24px rgb(20 30 60 / 0.14);
-		font-size: 14px;
-		line-height: 18px;
 		transition: scale 0.35s var(--spring);
 	}
 	.bubble > button {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
 		min-width: calc(var(--high) - 6px);
 		height: calc(var(--high) - 6px);
 		margin: 3px;
 		border-radius: 99px;
-		font-weight: 500;
 		transition: background 0.2s;
-	}
-	.left button {
-		padding: 0 14px 0 10px;
-	}
-	.left span {
-		max-width: min(240px, 45vw);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.bubble > button > :global(.icon) {
 		width: 17px;
@@ -223,13 +199,13 @@
 		transition: color 0.2s;
 	}
 	/* While what it opens is open it's as the chosen one beside it is. */
-	:global(body:has(#pages:popover-open)) .left button,
-	:global(body:has(#settings:popover-open)) .corner:not(.left) .bubble > button,
+	:global(body:has(#pages:popover-open)) [popovertarget='pages'],
+	:global(body:has(#settings:popover-open)) [popovertarget='settings'],
 	.bubble > button:hover {
 		background: var(--line);
 	}
-	:global(body:has(#pages:popover-open)) .left button > :global(.icon),
-	:global(body:has(#settings:popover-open)) .corner:not(.left) .bubble > button > :global(.icon),
+	:global(body:has(#pages:popover-open)) [popovertarget='pages'] > :global(.icon),
+	:global(body:has(#settings:popover-open)) [popovertarget='settings'] > :global(.icon),
 	.bubble > button:hover > :global(.icon) {
 		color: var(--ink);
 	}
@@ -253,25 +229,21 @@
 			display: none;
 		}
 	}
+	/* Beside it, so that it stays in the middle. */
 	[role='status'] {
-		max-width: 40vw;
+		position: absolute;
+		top: 50%;
+		left: calc(100% + 12px);
+		width: max-content;
+		max-width: calc(50vw - 50% - 28px);
+		translate: 0 -50%;
 		color: var(--red);
-		font-size: 14px;
+		font: 400 var(--small);
 	}
 
-	.name {
-		width: 100%;
-		height: 32px;
-		padding: 0 10px;
-		font-size: 15px;
-		font-weight: 600;
-	}
 	.row > :global(:last-child) {
 		flex: none;
 		margin-left: auto;
-	}
-	.favicon {
-		cursor: pointer;
 	}
 	.favicon input {
 		position: absolute;
@@ -299,10 +271,9 @@
 		box-sizing: border-box;
 		width: 18px;
 		height: 18px;
-		margin: 0;
 		padding: 3px;
 		background: rgb(0 0 0 / 0.5);
-		color: #fff;
+		color: var(--bg);
 		opacity: 0;
 		transition: opacity 0.2s;
 	}
@@ -326,23 +297,8 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* In the middle of it is that of the favicon. */
 	.link button {
-		margin-right: -7px;
-		padding: 7px;
-		border-radius: 50%;
-		color: var(--grey);
-	}
-	.link :global(.icon) {
-		width: 16px;
-		height: 16px;
-	}
-	.link button:hover {
-		background: var(--fill);
-		color: var(--ink);
-	}
-	@media (hover: none) {
-		.name {
-			min-height: 42px;
-		}
+		margin-right: -4px;
 	}
 </style>

@@ -15,6 +15,8 @@ type Reader = {
 	owner: boolean;
 	// The last of their own changes that the page has in it.
 	n: number;
+	// The page as it was last sent to them, and the change of theirs that was then the last.
+	had?: { n: number; tiles: string };
 	colour: string;
 	// The tile they're moving or writing in, and when that lapses.
 	busy?: string;
@@ -26,6 +28,7 @@ type Room = { readers: Map<string, Reader>; again?: boolean };
 const rooms = new Map<string, Room>();
 
 const bytes = (text: string) => new TextEncoder().encode(text);
+const message = (what: object) => bytes(`data: ${JSON.stringify(what)}\n\n`);
 
 const colours = ['#4b7bec', '#e8590c', '#0ca678', '#ae3ec9', '#e64980', '#f59f00'];
 
@@ -55,7 +58,7 @@ function listen(page: string, owner: boolean) {
 			};
 			const taken = [...readers.values()].map(({ colour }) => colour);
 			const colour = colours.find((one) => !taken.includes(one)) ?? colours[readers.size % 6];
-			const send = (what: object) => write(bytes(`data: ${JSON.stringify(what)}\n\n`));
+			const send = (what: object) => write(message(what));
 			readers.set(who, { owner, n: 0, colour, send, write });
 			// Or something between here and there may take it to be over.
 			beat = setInterval(() => write(bytes(':\n\n')), 25_000);
@@ -85,9 +88,15 @@ export async function update(id: string) {
 			const page = find(id);
 			const all = [...room.readers.values()].map((reader) => ({ reader, n: reader.n }));
 			// The same for everyone but for its start, so there's only one of it however many there are.
-			const tiles = page && bytes(`"tiles":${JSON.stringify(withPeople(page, await show(page.tiles, false)))}}\n\n`);
+			const tiles = page && `"tiles":${JSON.stringify(withPeople(page, await show(page.tiles, false)))}}\n\n`;
+			const end = tiles && bytes(tiles);
 			for (const { reader, n } of all)
-				if (tiles && (reader.owner || (!page.fixed && !page.off))) reader.write(bytes(`data: {"n":${n},`), tiles);
+				if (end && (reader.owner || (!page.fixed && !page.off))) {
+					// Nothing's new to them when somebody else comes, or only turns to another tile.
+					if (reader.had?.n === n && reader.had.tiles === tiles) continue;
+					reader.had = { n, tiles };
+					reader.write(bytes(`data: {"n":${n},`), end);
+				}
 				// It's not for them to change any more, or not there.
 				else reader.send({ over: true });
 		} while (room.again);
@@ -106,8 +115,9 @@ export async function updateDates(id: string) {
 	const all = await dates(find(id)?.tiles ?? []);
 	const page = find(id);
 	if (!page || settings() !== was) return;
+	const said = message({ dates: all });
 	for (const reader of rooms.get(id)?.readers.values() ?? [])
-		if (reader.owner || (!page.fixed && !page.off)) reader.send({ dates: all });
+		if (reader.owner || (!page.fixed && !page.off)) reader.write(said);
 }
 
 // The tiles that somebody else is busy with, and their colours.

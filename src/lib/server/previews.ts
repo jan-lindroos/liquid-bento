@@ -1,5 +1,5 @@
-import { kept, plain, start, tags } from './sites';
-import type { Page } from './store';
+import { kept, plain, start, tags } from '$lib/server/sites';
+import type { Page } from '$lib/server/store';
 
 export type About = { title?: string; words?: string; image?: string };
 
@@ -7,11 +7,10 @@ export type About = { title?: string; words?: string; image?: string };
 const about = kept(async (address): Promise<About | undefined> => {
 	const { html, url } = (await start(address)) ?? {};
 	if (!html) return;
-	const all = tags(html, 'meta');
+	const all = tags(html, 'meta').map((field) => ({ name: (field('property') ?? field('name'))?.toLowerCase(), field }));
 	const said = (...names: string[]) => {
 		for (const name of names) {
-			const field = all.find((one) => (one('property') ?? one('name'))?.toLowerCase() === name);
-			const words = field?.('content')?.trim();
+			const words = all.find((one) => one.name === name)?.field('content')?.trim();
 			if (words) return words;
 		}
 	};
@@ -29,12 +28,8 @@ const about = kept(async (address): Promise<About | undefined> => {
 // calendars are from is a secret, so those aren't looked in.
 export async function preview({ tiles }: Page, address: string) {
 	const text = JSON.stringify(tiles.filter(({ type }) => type !== 'calendar'));
-	const links = new Set([...text.matchAll(/https:\/\/[^\s"<>\\]+/g)].flatMap(([link]) => ends(link)));
-	return links.has(address) ? about(address) : undefined;
+	const links = [...text.matchAll(/https:\/\/[^\s"<>\\]+/g)];
+	// In a note an address can have what's after it on its end, such as a bracket.
+	const there = links.some(([link]) => link.startsWith(address) && /^($|[)\].,;:!?'*_|])/.test(link.slice(address.length)));
+	return there ? about(address) : undefined;
 }
-// In a note an address can have what's after it on its end, such as a bracket.
-const ends = (link: string) => {
-	const all = [link];
-	for (const [n, sign] of [...link].entries()) if (/[)\].,;:!?'*_|]/.test(sign)) all.push(link.slice(0, n));
-	return all;
-};

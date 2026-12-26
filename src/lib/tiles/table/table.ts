@@ -1,3 +1,4 @@
+import { clamp } from '../../page/grid';
 import type { Row, Table } from '../../types';
 import { id, line, list } from '../clean';
 import type { Kind } from '../kind';
@@ -31,7 +32,8 @@ export const table: Kind<Table> = {
 			columns: list(columns, 20).map((column) => ({
 				id: id(column.id),
 				name: line(column.name),
-				type: column.type === 'date' || column.type === 'tick' ? column.type : 'text'
+				type: column.type === 'date' || column.type === 'tick' ? column.type : 'text',
+				...(Number.isFinite(column.width) && { width: clamp(Math.round(column.width as number), 60, 1000) })
 			})),
 			rows: []
 		};

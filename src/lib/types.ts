@@ -20,10 +20,11 @@ export type File = { name: string; text: string };
 export type Note = File & { title: string; html: string; icons?: Record<string, string> };
 
 // A table. What's in a row is by the ids of the columns, and only a to-do that's done is true.
+// A column is as wide as what's in it until it's been given a width.
 export type Row = { id: string; cells: Record<string, string | true> };
 export type Table = {
 	name: string;
-	columns: { id: string; name: string; type: 'text' | 'date' | 'tick' }[];
+	columns: { id: string; name: string; type: 'text' | 'date' | 'tick'; width?: number }[];
 	rows: Row[];
 };
 

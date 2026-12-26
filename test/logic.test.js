@@ -8,6 +8,7 @@ import { free, lanes } from '../src/lib/tiles/calendar/calendar.ts';
 import { blocks, both, fill, none, press, range, runs, times } from '../src/lib/tiles/calendar/heat.ts';
 import { render } from '../src/lib/tiles/note/render.ts';
 import { left, vote } from '../src/lib/tiles/poll/poll.ts';
+import { hue } from '../src/lib/ui/colours.ts';
 
 const spot = (x, y, w, h) => ({ x, y, w, h });
 
@@ -22,6 +23,11 @@ test('a name is one person, however it’s written', () => {
 	assert.ok(same('Ada L', ' ada  l'));
 	assert.equal(who('  Ada \n L '), 'Ada L');
 	for (const bad of ['', '  ', '\u200d', 7, 'x'.repeat(101)]) assert.throws(() => who(bad));
+});
+
+test('a first name is always the same colour', () => {
+	for (const name of ['ada', ' ADA  L', 'Ada Lovelace']) assert.equal(hue(name), hue('Ada'));
+	assert.notEqual(hue('Grace'), hue('Ada'));
 });
 
 test('a tile that’s put on others moves them, and none overlap', () => {

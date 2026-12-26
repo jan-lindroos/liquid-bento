@@ -27,6 +27,6 @@
 		bottom: 22px;
 		margin: 0;
 		color: var(--red);
-		font-size: 14px;
+		font: 400 var(--small);
 	}
 </style>

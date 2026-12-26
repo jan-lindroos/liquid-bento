@@ -47,9 +47,11 @@
 	function measure() {
 		const gap = phone ? 16 : 20;
 		const cell = phone ? (390 - gap) / narrow : Math.min((innerWidth - gap) / 24, (innerHeight - gap) / 12);
-		const { columns, rows } = extent(spots());
+		const all = spots();
+		const { columns, rows } = extent(all);
 		const fit = (size: number) => Math.floor((size - gap) / cell + 0.01);
 		return {
+			all,
 			gap,
 			cell,
 			columns: phone ? narrow : Math.max(columns, fit(innerWidth)),
@@ -159,24 +161,24 @@
 	function look({ target, buttons, clientX, clientY }: MouseEvent) {
 		if (fixed || buttons || small()) return;
 		if ((target as Element).closest('.tile')) return (empty = undefined);
-		const { gap, cell, columns, rows } = measure();
+		const { all, gap, cell, columns, rows } = measure();
 		const { left, top } = main.getBoundingClientRect();
 		const here = {
 			x: clamp(Math.floor((clientX - left - gap / 2) / cell), 0, columns - 1),
 			y: clamp(Math.floor((clientY - top - gap / 2) / cell), 0, rows - 1)
 		};
-		const to = space(here, spots(), columns, rows, room, empty);
+		const to = space(here, all, columns, rows, room, empty);
 		if (!to || !empty || !sameSpot(to, empty)) empty = to;
 	}
 	// It goes where it was asked for, and one that needs more room moves what's in its way.
 	async function add(type: Type) {
-		const { columns } = measure();
+		const { all, columns } = measure();
 		const { size, phone: narrower, tall, start, by } = kinds[type];
 		const spot = { ...empty!, ...(phone ? narrower : size), ...(tall && { h: tall }) };
 		const id = newId();
 		const guest = owner ? undefined : (true as const);
 		const tile: Shown = { ...spot, x: clamp(spot.x, 0, columns - spot.w), id, type, guest, ...start };
-		move(arrange(tile, spots(), columns));
+		move(arrange(tile, all, columns));
 		empty = undefined;
 		if (by === 'settings') fresh = id;
 		await tick();
@@ -193,11 +195,11 @@
 	});
 	// For the keyboard, the first space there is, or else one under all of the tiles.
 	async function offer() {
-		const { columns, rows } = measure();
+		const { all, columns, rows } = measure();
 		empty = { x: 0, y: rows, ...room };
 		search: for (let y = 0; y < rows; y++)
 			for (let x = 0; x < columns; x++) {
-				const found = space({ x, y }, spots(), columns, rows, room);
+				const found = space({ x, y }, all, columns, rows, room);
 				if (!found) continue;
 				empty = found;
 				break search;
@@ -425,13 +427,8 @@
 	.tile {
 		background: var(--bg);
 		box-shadow: var(--shadow);
-	}
-	/* What a calendar's settings are beside. */
-	@media (min-width: 861px) {
-		.tile {
-			anchor-name: --tile;
-			anchor-scope: --tile;
-		}
+		/* Its settings are by its own button. */
+		anchor-scope: --settings;
 	}
 	main:not(.fixed) .tile {
 		cursor: grab;

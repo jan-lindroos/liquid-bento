@@ -54,14 +54,15 @@
 	<div class="grid">
 		{#each all.slice(0, 7) as day}<small>{format(day, { weekday: 'narrow' })}</small>{/each}
 		{#each all as day (day)}
+			{@const within = !!span.from && day >= span.from && day <= span.to}
 			<button
 				type="button"
 				class:outside={!day.startsWith(month)}
 				class:today={day === today}
-				class:in={span.from && day >= span.from && day <= span.to}
+				class:in={within}
 				class:first={day === span.from}
 				class:last={day === span.to}
-				aria-pressed={!!span.from && day >= span.from && day <= span.to}
+				aria-pressed={within}
 				aria-label={format(day, { weekday: 'long', day: 'numeric', month: 'long' })}
 				onpointerdown={({ button, pointerType }) => {
 					if (button || pointerType === 'touch') return;
@@ -80,8 +81,7 @@
 
 <style>
 	.days {
-		font-size: 14px;
-		line-height: 18px;
+		font: 400 var(--small);
 		font-variant-numeric: tabular-nums;
 		user-select: none;
 		-webkit-user-select: none;
@@ -95,8 +95,6 @@
 	}
 	b {
 		flex: 1;
-		font-size: 14px;
-		font-weight: 600;
 	}
 	.grid {
 		display: grid;
@@ -106,7 +104,7 @@
 	small {
 		padding: 4px 0;
 		color: var(--grey);
-		font-size: 11px;
+		font: 400 var(--small);
 		text-align: center;
 	}
 	.grid button {
@@ -147,7 +145,7 @@
 	}
 	:is(.first, .last) span {
 		background: var(--blue);
-		color: #fff;
+		color: var(--bg);
 	}
 	/* The two ends are as far out as what's between them. */
 	.first:not(.last) span {
@@ -171,10 +169,18 @@
 		outline: 2px solid var(--blue);
 		outline-offset: 1px;
 	}
+	/* The space between the weeks can be pressed too. */
 	@media (hover: none) {
-		.grid button,
-		span {
-			height: 36px;
+		.grid {
+			row-gap: 6px;
+		}
+		.grid button {
+			position: relative;
+		}
+		.grid button::after {
+			content: '';
+			position: absolute;
+			inset: -3px 0;
 		}
 	}
 </style>

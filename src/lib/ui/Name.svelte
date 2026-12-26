@@ -70,13 +70,12 @@
 	<small {id} aria-live="polite">
 		{#if other}
 			<b>{other}’s already here.</b>
-			{name ? 'Go on if that’s you.' : adds} Somebody else? Use another name.
-		{:else if own}
-			Everyone sees it. <button type="button" onclick={onleave}>Not you?</button>
-		{:else if renames && said}
+			{name ? 'Go on if that’s you.' : adds} Not you? Use another name.
+		{:else if renames && said && !own}
 			{renames(said)}
 		{:else}
-			Everyone on this page sees it.
+			Everyone here sees it.
+			{#if own}<button type="button" onclick={onleave}>Not you?</button>{/if}
 		{/if}
 	</small>
 </form>
@@ -122,7 +121,6 @@
 		padding: 0 14px;
 		border-radius: 18px;
 		background: var(--fill);
-		font-size: 15px;
 		user-select: text;
 		-webkit-user-select: text;
 	}
@@ -130,8 +128,7 @@
 		flex-basis: 100%;
 		margin: 0 14px 4px;
 		color: var(--grey);
-		font-size: 14px;
-		line-height: 18px;
+		font: 400 var(--small);
 		overflow-wrap: anywhere;
 	}
 	small :is(b, button) {

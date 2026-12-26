@@ -31,6 +31,8 @@ test('only what it can have is kept', () => {
 		{ id: 'r', cells: { name: ' a b', done: true } }
 	]);
 	assert.throws(() => sent('table', { columns: [{ id: 'a', type: 'tick' }] }));
+	const wide = [90.4, 1, 1e9, '90', null].map((width, n) => ({ id: `c${n}`, name: '', type: 'text', width }));
+	assert.deepEqual(sent('table', { columns: wide }).columns.map(({ width }) => width), [90, 60, 1000, undefined, undefined]);
 	assert.throws(() => sent('table', { rows: [{ id: 'r' }, { id: 'r' }] }));
 	for (const id of ['"><b>', 'constructor']) assert.throws(() => sent('table', { rows: [{ id }] }), /an id/);
 	assert.throws(() => sent('poll', { question: 'x'.repeat(301) }));
@@ -49,9 +51,9 @@ test('a calendar is the owner’s', () => {
 	const from = ['https://example.org/secret.ics'];
 	const was = { ...place, type: 'calendar', calendars: [{ id: 'c', name: 'C', colour: 'sky', from, show: 'details' }], reserve: 'https://example.org/' };
 	assert.deepEqual(sent('calendar', { x: 1, calendars: [], reserve: 'x' }, false, [was]), { ...was, x: 1 });
-	// Another has the same ones, but only when they're busy.
+	// Another has none of what’s in that.
 	const other = sent('calendar', { id: 'new' }, true, [was]);
-	assert.deepEqual([other.calendars[0].from, other.calendars[0].show, other.reserve], [from, 'busy', undefined]);
+	assert.deepEqual([other.calendars, other.heatmap, other.reserve], [[], undefined, undefined]);
 });
 
 test('a calendar’s settings', () => {

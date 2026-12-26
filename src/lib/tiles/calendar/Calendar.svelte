@@ -25,7 +25,9 @@
 
 	const week = (day: string) => [0, 1, 2, 3, 4].map((n) => add(monday(day), n));
 	const sorted = $derived(events.toSorted((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end)));
-	const on = (day: string) => sorted.filter((event) => event.day === day);
+	// By the day, as they're asked for over and over while the pointer moves.
+	const byDay = $derived(Object.groupBy(sorted, ({ day }) => day));
+	const on = (day: string) => byDay[day] ?? [];
 
 	const days = $derived(week(add(today, ahead.Week * 7)));
 	const month = $derived(later(today, ahead.Month));
@@ -165,7 +167,6 @@
 			</div>
 		{:else}
 			<Week {days} {first} {last}>
-				<div class="lines"></div>
 				{#each days as day, n}
 					<div class="day" style:grid-column={n + 2} {...pointing(day)}>
 						{#each lanes(on(day)) as event}
@@ -201,7 +202,6 @@
 	/* Fills its tile, whose page sets the colours. Everything lines up on the
 	   gutter, on the left and on the right. */
 	section {
-		--gutter: 26px;
 		--between: 6px;
 		--hour: 29px;
 		container: calendar / inline-size;
@@ -209,8 +209,7 @@
 		display: flex;
 		flex-direction: column;
 		height: 100%;
-		font-size: 14px;
-		line-height: 18px;
+		font: 400 var(--small);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -219,8 +218,8 @@
 		--colour: linear-gradient(var(--from), var(--to));
 		--tint: linear-gradient(
 			115deg,
-			color-mix(in oklab, var(--from) 20%, #fff),
-			color-mix(in oklab, var(--to) 20%, #fff)
+			color-mix(in oklab, var(--from) 20%, var(--bg)),
+			color-mix(in oklab, var(--to) 20%, var(--bg))
 		);
 		--text: oklch(from color-mix(in oklab, var(--from), var(--to)) 0.44 c h);
 	}
@@ -238,7 +237,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		padding: 18px var(--gutter) 12px;
+		min-height: 34px;
+		padding: 18px var(--gutter) 11px;
 	}
 	h2 {
 		flex: 1 0 auto;
@@ -278,20 +278,10 @@
 	.scroll > :global(.days) {
 		padding-bottom: var(--gutter);
 	}
-	.lines,
 	.day {
 		grid-row: 2;
-		margin-top: 7px;
-	}
-	.lines {
-		grid-column: 2 / -1;
-		margin-right: var(--between);
-		box-shadow: 0 1px var(--line);
-		background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100%
-			calc(100% / var(--hours));
-	}
-	.day {
 		position: relative;
+		margin-top: 7px;
 	}
 	.day,
 	.cell {
@@ -319,8 +309,7 @@
 		border-radius: 7px;
 		background: var(--tint);
 		color: var(--text);
-		font-size: 12px;
-		line-height: 16px;
+		font: 400 var(--small);
 		white-space: nowrap;
 		overflow: hidden;
 		pointer-events: none;
@@ -345,7 +334,6 @@
 	}
 	.card b {
 		padding-top: 4px;
-		font-weight: 600;
 	}
 	.card img {
 		width: 13px;
@@ -436,7 +424,7 @@
 			height: auto;
 			min-height: 100%;
 			padding-right: 8px;
-			box-shadow: 0 4px 16px rgb(20 30 60 / 0.16);
+			box-shadow: var(--shadow);
 		}
 		.card div {
 			padding-bottom: 4px;
@@ -446,7 +434,7 @@
 		.people,
 		.time {
 			display: block;
-			line-height: 16px;
+			line-height: 17px;
 		}
 		.end {
 			display: inline;
@@ -524,8 +512,7 @@
 		margin: 0 var(--gutter) 22px;
 		border-radius: 99px;
 		background: var(--line);
-		font-size: 15px;
-		font-weight: 600;
+		font: 500 var(--usual);
 		line-height: 44px;
 		text-align: center;
 	}
@@ -541,7 +528,7 @@
 		}
 	}
 
-	@container calendar (max-width: 440px) {
+	@container calendar (max-width: 470px) {
 		header,
 		.scroll {
 			--between: 4px;

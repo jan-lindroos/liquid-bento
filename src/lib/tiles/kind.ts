@@ -1,12 +1,10 @@
-import type { Shown, Tile } from '../types';
+import type { Shown } from '../types';
 import type { icons } from '../ui/icons';
 
 type Size = { w: number; h: number };
 
 // What the server knows that cleaning a tile can take.
 export type Site = {
-	// Every tile there is, with those on the same page first.
-	tiles: () => Tile[];
 	// The addresses of what's been uploaded.
 	uploads: () => string[];
 };

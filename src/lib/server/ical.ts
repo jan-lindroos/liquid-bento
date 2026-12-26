@@ -3,7 +3,7 @@ import { add as later } from '$lib/days';
 import type { Event } from '$lib/types';
 
 // Something that's on in a calendar. One that's private has neither a title nor people.
-export type Item = { start: Date; end: Date; title?: string; people?: string[] };
+type Item = { start: Date; end: Date; title?: string; people?: string[] };
 export type Feed = { name?: string; items: Item[] };
 
 // This month and the next, with the ends of the weeks they share with others.

@@ -51,7 +51,10 @@
 	async function works(file: File) {
 		if (!file.type.startsWith('video/'))
 			return createImageBitmap(file).then(
-				() => true,
+				(image) => {
+					image.close();
+					return true;
+				},
 				() => false
 			);
 		const src = URL.createObjectURL(file);
@@ -109,6 +112,7 @@
 		return () => {
 			watch.disconnect();
 			document.removeEventListener('visibilitychange', update);
+			video.removeEventListener('loadeddata', ready);
 		};
 	}
 
@@ -160,8 +164,7 @@
 			}}
 		>
 			<Icon name="upload" />
-			<b>Upload a picture or video</b>
-			<span role="status">{said || 'Or drop one here'}</span>
+			<span role="status">{said || 'Upload a picture or video'}</span>
 			<input
 				id="file-{tile.id}"
 				type="file"
@@ -255,8 +258,9 @@
 		display: grid;
 		place-content: center;
 		justify-items: center;
-		gap: 4px;
+		gap: 10px;
 		padding: 16px;
+		font-weight: 500;
 		text-align: center;
 		text-wrap: balance;
 		transition: background 0.2s;
@@ -271,7 +275,6 @@
 	.upload > :global(.icon) {
 		width: 24px;
 		height: 24px;
-		margin-bottom: 6px;
 		color: var(--grey);
 		transition: scale 0.35s var(--spring);
 	}
@@ -284,12 +287,6 @@
 	[type='file'] {
 		position: absolute;
 		opacity: 0;
-	}
-	b {
-		font-weight: 600;
-	}
-	[role='status'] {
-		color: var(--grey);
 	}
 	.picture {
 		position: absolute;
@@ -310,21 +307,22 @@
 	}
 	p {
 		margin: 0;
-		padding: 6px 14px;
-		border-radius: 17px;
+		padding: 7px 14px;
+		border-radius: 16px;
+		color: var(--grey);
+		font: 400 var(--small);
 	}
 	form,
 	a {
 		display: flex;
 		align-items: center;
-		gap: 7px;
+		gap: 8px;
 		box-sizing: border-box;
 		max-width: 100%;
 		height: 32px;
-		padding: 0 13px;
+		padding: 0 14px;
 		color: inherit;
-		font-size: 14px;
-		font-weight: 500;
+		font: 500 var(--small);
 		text-decoration: none;
 		transition: scale 0.35s var(--spring);
 	}
@@ -354,8 +352,8 @@
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 320px;
-		padding: 5px;
-		border-radius: 17px;
+		padding: 4px;
+		border-radius: 16px;
 		cursor: default;
 		transition: 0.35s var(--spring);
 	}
@@ -372,13 +370,11 @@
 		flex: 1;
 		min-width: max-content;
 		box-sizing: border-box;
-		padding: 2px 9px;
+		padding: 3px 10px;
 		border-radius: 99px;
 		background: var(--fill);
 		overflow: hidden;
-		font-size: 14px;
-		font-weight: 500;
-		line-height: 20px;
+		font: 500 var(--small);
 		white-space: nowrap;
 	}
 	.tweaks label:has(:focus-visible) {
@@ -400,6 +396,12 @@
 		width: 100%;
 		opacity: 0;
 		cursor: ew-resize;
+	}
+	/* Smaller than that a phone zooms in to it. */
+	@media (hover: none) {
+		form input {
+			font-size: 16px;
+		}
 	}
 	@media (max-width: 860px), (hover: none) {
 		.tweaks {

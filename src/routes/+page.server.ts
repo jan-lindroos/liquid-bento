@@ -9,7 +9,8 @@ export const actions = {
 	make({ locals }) {
 		if (!locals.owner) error(404, 'Not Found');
 		const id = randomBytes(10).toString('hex');
-		change(({ pages }) => pages.splice(1, 0, { id, name: 'New page', tiles: [] }));
+		// Right after the main one, wherever that's been put.
+		change(({ pages }) => pages.splice(pages.findIndex(({ id }) => id === 'home') + 1, 0, { id, name: 'New page', tiles: [] }));
 		redirect(303, `/shared?magic=${id}`);
 	}
 };

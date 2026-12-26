@@ -16,12 +16,12 @@
 		width: var(--round, 15px);
 		height: var(--round, 15px);
 		border-radius: 50%;
-		background: color-mix(in oklab, var(--mixed) 50%, #fff);
-		box-shadow: 0 0 0 1.5px #fff;
+		background: color-mix(in oklab, var(--mixed) 50%, var(--bg));
+		box-shadow: 0 0 0 1.5px var(--bg);
 		color: oklch(from var(--mixed) 0.36 c h);
 		font-size: calc(0.6 * var(--round, 15px));
 		font-style: normal;
-		font-weight: 700;
+		font-weight: 500;
 		line-height: var(--round, 15px);
 		vertical-align: 1px;
 		transition: opacity 0.2s;

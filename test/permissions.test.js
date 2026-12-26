@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
+import { parse } from 'yaml';
 import { ask, change, kept, ownersLink, page, somebody } from './site.js';
 
 const [owner, guest] = [somebody(), somebody()];
@@ -174,6 +175,18 @@ test('the owner makes, changes and deletes pages, and the main one stays', async
 	await ask(owner, 'PUT', '/shared/settings?magic=home', { body: { name: 'Site', fixed: false, off: true } });
 	assert.deepEqual([page('home').fixed, page('home').off], [true, undefined]);
 	assert.equal((await ask(owner, 'DELETE', '/shared/settings?magic=home')).status, 400);
+});
+
+test('only the owner puts the pages in order, the main one too', async () => {
+	const ids = () => parse(kept()).pages.map(({ id }) => id);
+	const was = ids();
+	const put = (who, body) => ask(who, 'PUT', '/shared/order', { body });
+	assert.equal((await put(guest, ['off', 'open'])).status, 404);
+	assert.equal((await put(owner, {})).status, 400);
+	assert.deepEqual(ids(), was);
+	const to = was.filter((id) => id !== 'home' && id !== 'links').reverse();
+	assert.equal((await put(owner, [...to, 'none', 'home'])).status, 204);
+	assert.deepEqual(ids(), ['links', ...to, 'home']);
 });
 
 test('uploads are known by what’s in them', async () => {

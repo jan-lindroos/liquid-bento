@@ -68,6 +68,7 @@
 
 	// A half hour, and some of them in one or more days, to be added or taken out.
 	type Spot = { n: number; half: number };
+	const alike = (one: Spot, other?: Spot) => one.n === other?.n && one.half === other.half;
 	type Part = Block & { left: number; right: number; to: boolean };
 	const whole = ({ n, half }: Spot): Part => ({ left: n, right: n, ...pressed(mine[shown[n]], half) });
 	function put(part: Part) {
@@ -90,9 +91,9 @@
 	// What's just been put in isn't offered to be taken out until the mouse has left it.
 	let left: Spot | undefined;
 	function point(at: Spot) {
-		if (at.n === left?.n && at.half === left.half) return;
+		if (alike(at, left)) return;
 		left = undefined;
-		pointed = at;
+		if (!alike(at, pointed)) pointed = at;
 	}
 	let drawn = $state.raw<Part>();
 	const part = $derived(drawn ?? (pointed && whole(pointed)));
@@ -102,9 +103,11 @@
 		naming = undefined;
 	}
 	function stretch(at: Spot) {
-		if (!start || !drawn) return;
+		// Within the same one there's nothing to draw again.
+		if (!start || !drawn || alike(at, pointed)) return;
+		pointed = at;
 		// Until it's gone further than one it's as if it were only pressed.
-		if (at.n === start.n && at.half === start.half) return void (drawn = whole(start));
+		if (alike(at, start)) return void (drawn = whole(start));
 		const [n, half] = [
 			[start.n, at.n],
 			[start.half, at.half]
@@ -119,13 +122,12 @@
 	function press(event: PointerEvent) {
 		if (event.button || event.pointerType === 'touch' || inName(event)) return;
 		event.preventDefault();
-		const at = spot(event);
-		begin(at);
+		begin((pointed = spot(event)));
 		track(
-			(event) => stretch((pointed = spot(event))),
+			(event) => stretch(spot(event)),
 			(stay) => {
 				finish(stay);
-				if (stay) [left, pointed] = [pointed ?? at, undefined];
+				if (stay) [left, pointed] = [pointed, undefined];
 			}
 		);
 	}
@@ -145,7 +147,7 @@
 			clearTimeout(timer);
 			if (!drawn) return;
 			event.preventDefault();
-			stretch((pointed = spot(event.touches[0])));
+			stretch(spot(event.touches[0]));
 		};
 		const up = (event: TouchEvent) => {
 			clearTimeout(timer);
@@ -156,6 +158,7 @@
 		};
 		const all = { touchstart: down, touchmove: move, touchend: up, touchcancel: up };
 		for (const [what, how] of Object.entries(all)) grid.addEventListener(what, how as EventListener, { passive: false });
+		return () => clearTimeout(timer);
 	}
 	function click(event: MouseEvent) {
 		if (inName(event)) return;
@@ -232,7 +235,7 @@
 	});
 	const count = (run: Run) => {
 		if (people.length === 1) return run.free[0];
-		return run.busy.length ? `${run.free.length} of ${people.length}` : 'All';
+		return run.busy.length ? `${run.free.length}/${people.length}` : 'All';
 	};
 
 	// It's sent a moment after the last change.
@@ -307,6 +310,7 @@
 			onclick={click}
 		>
 			{#each shown as day, n}
+				{@const date = format(day, { weekday: 'long', day: 'numeric', month: 'long' })}
 				<div class="day">
 					{#each { length: halves }, half}
 						<button
@@ -315,7 +319,7 @@
 							data-half={half}
 							tabindex={focused.n === n && focused.half === half ? 0 : -1}
 							aria-pressed={mine[day]?.[half] === '1'}
-							aria-label="{format(day, { weekday: 'long', day: 'numeric', month: 'long' })}, {clock(half)}"
+							aria-label="{date}, {clock(half)}"
 							onkeydown={step}
 						></button>
 					{/each}
@@ -324,6 +328,7 @@
 							<div
 								class="block run"
 								class:all={!run.busy.length}
+								class:short={run.to - run.from === 1}
 								style="--top: {run.from}; --tall: {run.to - run.from}; --warm: {run.free.length / people.length}"
 							>
 								<b>{count(run)}</b>
@@ -366,7 +371,7 @@
 	</Week>
 	<p class:problem role={problem ? 'alert' : undefined}>
 		{#if problem}{problem}
-		{:else if line === 'drag'}<span class="mouse">Drag over the times you’re free</span><span class="finger">Hold and drag over the times you’re free</span>
+		{:else if line === 'drag'}<span class="mouse">Drag</span><span class="finger">Hold and drag</span> over your free times
 		{:else}{line}{/if}
 	</p>
 </section>
@@ -374,7 +379,6 @@
 <style>
 	/* As a calendar's week is. */
 	section {
-		--gutter: 26px;
 		--between: 4px;
 		container: heatmap / inline-size;
 		display: flex;
@@ -382,15 +386,14 @@
 		height: 100%;
 		overflow: hidden auto;
 		scrollbar-width: none;
-		font-size: 14px;
-		line-height: 18px;
+		font: 400 var(--small);
 		font-variant-numeric: tabular-nums;
 	}
 	header {
 		display: flex;
 		align-items: center;
-		min-height: 29px;
-		padding: 18px var(--gutter) 12px;
+		min-height: 34px;
+		padding: 18px var(--gutter) 11px;
 	}
 	h2 {
 		flex: 1;
@@ -419,7 +422,7 @@
 	}
 	.grid {
 		position: relative;
-		grid-column: 2 / -1;
+		grid-area: 2 / 2 / auto / -1;
 		display: grid;
 		grid-template-columns: subgrid;
 		margin-top: 7px;
@@ -428,13 +431,6 @@
 		-webkit-user-select: none;
 		-webkit-touch-callout: none;
 		-webkit-tap-highlight-color: transparent;
-	}
-	.grid::before {
-		content: '';
-		position: absolute;
-		inset: 0 var(--between) 0 0;
-		box-shadow: 0 1px var(--line);
-		background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--hours));
 	}
 	.day {
 		position: relative;
@@ -462,19 +458,20 @@
 		padding: 4px 0 0 11px;
 		border-radius: 7px;
 		color: var(--text);
-		font-size: 12px;
-		line-height: 16px;
+		font: 400 var(--small);
 		white-space: nowrap;
 		overflow: hidden;
 		pointer-events: none;
 	}
-	.block b {
-		font-weight: 600;
+	/* A half hour has room for only its line. */
+	.short {
+		padding-top: 0;
+		align-content: center;
 	}
 	/* The more are free the stronger it is, and by far the strongest when all are. */
 	.run {
 		--text: #17624c;
-		background: color-mix(in oklab, #1cb585 calc(8% + 30% * var(--warm) * var(--warm)), #fff);
+		background: color-mix(in oklab, #1cb585 calc(8% + 30% * var(--warm) * var(--warm)), var(--bg));
 		transition: background 0.3s;
 	}
 	.run.all {
@@ -493,15 +490,15 @@
 	.own.unnamed,
 	.part.drawn {
 		--text: oklch(from color-mix(in oklab, var(--from), var(--to)) 0.42 c h);
-		background: color-mix(in oklab, color-mix(in oklab, var(--from), var(--to)) 26%, #fff);
+		background: color-mix(in oklab, color-mix(in oklab, var(--from), var(--to)) 26%, var(--bg));
 	}
 	/* What'd be added or taken out, which glides from one half hour to the next. */
 	.part {
-		--text: #55555b;
+		--text: var(--grey);
 		z-index: 1;
 		display: flex;
 		flex-direction: column;
-		background: rgb(236 236 240 / 0.94);
+		background: var(--line);
 		transition: 0.22s var(--spring);
 		transition-property: top, height, opacity, scale;
 
@@ -510,12 +507,9 @@
 			scale: 0.94;
 		}
 	}
-	.part span {
-		opacity: 0.8;
-	}
 	.part.drawn {
 		z-index: 2;
-		box-shadow: 0 4px 16px rgb(20 30 60 / 0.16);
+		box-shadow: var(--shadow);
 	}
 	.part.drawn b {
 		display: none;
@@ -539,7 +533,7 @@
 		box-sizing: border-box;
 		min-height: 48px;
 		margin: 0;
-		padding: 14px var(--gutter) 17px;
+		padding: 14px var(--gutter) 16px;
 		overflow: hidden;
 		color: var(--grey);
 		text-align: center;
@@ -580,13 +574,12 @@
 			display: inline;
 		}
 	}
-	@container heatmap (max-width: 440px) {
+	@container heatmap (max-width: 470px) {
 		section > :global(.days) {
 			--between: 3px;
 		}
 		.block {
 			padding-left: 7px;
-			font-size: 11px;
 		}
 		.own::before {
 			left: 1.5px;

@@ -16,6 +16,9 @@ const characters = ' .:+*ox%#@';
 // What each video was last drawn with: its darkest and lightest tones, and whether it's dark.
 const steady = new WeakMap<object, { ends: number[]; night: boolean }>();
 
+// What the squares are worked out on, kept as a video needs it many times a second.
+let small: HTMLCanvasElement | undefined;
+
 // Draws a picture softly, with rows of characters over it: dark ones that get heavier where
 // it's dark, or on a dark picture white ones that get heavier where it's light. It covers width
 // by height, which are in the screen's own pixels, and scale is how many of those there are to
@@ -29,7 +32,8 @@ export function dither(
 	// The picture's in squares this big, and a character is on two of them.
 	const step = 4.5 * scale;
 	const [columns, rows] = [Math.ceil(width / step), Math.ceil(height / step / 2)];
-	const small = Object.assign(document.createElement('canvas'), { width: columns, height: 2 * rows });
+	small ??= document.createElement('canvas');
+	Object.assign(small, { width: columns, height: 2 * rows });
 	const cells = small.getContext('2d', { willReadFrequently: true })!;
 	const moving = 'videoWidth' in picture;
 	const [across, down] = moving

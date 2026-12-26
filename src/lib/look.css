@@ -29,22 +29,31 @@ body {
 	--blue: #4b7bec;
 	--red: #c92f2f;
 	--blush: #fbdfdf;
-	--green: #4cb35a;
 	--shadow: 0 1px 3px rgb(20 30 60 / 0.07), 0 8px 28px rgb(20 30 60 / 0.09);
 	--raised: 0 1px 2px rgb(20 30 60 / 0.08), 0 2px 8px rgb(20 30 60 / 0.1);
 	--lifted: 0 2px 6px rgb(20 30 60 / 0.08), 0 24px 64px rgb(20 30 60 / 0.2);
 	/* A little past where it's going, and back. */
 	--spring: cubic-bezier(0.3, 1.4, 0.5, 1);
 	--footer: 0px;
+	/* From a tile's side to what's in it. */
+	--gutter: 26px;
+	/* The only sizes of text: a heading's, the usual, and what's beside or under that. It's
+	   400, or 500 if it stands out. */
+	--sans: 'Timeless Sans', system-ui, sans-serif;
+	--large: 17px/22px var(--sans);
+	--usual: 15px/21px var(--sans);
+	--small: 13px/17px var(--sans);
 	color: var(--ink);
-	font: 400 15px/21px 'Timeless Sans', system-ui, sans-serif;
+	font: 400 var(--usual);
 }
 h1,
 h2 {
 	margin: 0;
-	font-size: 17px;
-	line-height: 22px;
-	font-weight: 600;
+	font: 500 var(--large);
+}
+b,
+strong {
+	font-weight: 500;
 }
 button,
 input,
@@ -150,11 +159,11 @@ textarea {
 /* Settings, that run out of their button like a drop. */
 .popup {
 	position: fixed;
-	inset: auto 14px 60px auto;
+	inset: auto 0 60px;
 	box-sizing: border-box;
 	width: min(264px, 100vw - 32px);
 	max-height: calc(100dvh - 80px);
-	margin: 0;
+	margin: auto;
 	padding: 8px;
 	overflow: auto;
 	scrollbar-width: none;
@@ -239,7 +248,6 @@ textarea {
 }
 @media (max-width: 860px) {
 	.popup {
-		right: 16px;
 		bottom: 68px;
 	}
 }
@@ -250,6 +258,73 @@ textarea {
 	}
 }
 
+/* What's ticked, in to-dos and polls. The circle fills from its rim as the tick draws itself.
+   It's in the circle, or after it if that's a checkbox. */
+.ring {
+	flex: none;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	border-radius: 50%;
+	background: var(--bg);
+	box-shadow: inset 0 0 0 1.5px var(--mark);
+	appearance: none;
+	cursor: inherit;
+	transition: box-shadow 0.22s ease-out;
+}
+:is(.ring > svg, .ring ~ svg) {
+	display: block;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: var(--bg);
+	stroke-width: 1.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-dasharray: 1 2;
+	stroke-dashoffset: 1.2;
+	pointer-events: none;
+	transition: stroke-dashoffset 0.15s;
+}
+@media (hover: hover) {
+	:is(label, button):hover > .ring {
+		box-shadow: inset 0 0 0 1.5px var(--blue);
+	}
+}
+:is(label > .ring:checked, [aria-pressed='true'] > .ring) {
+	box-shadow: inset 0 0 0 12px var(--blue);
+}
+:is(.ring:checked ~ svg, [aria-pressed='true'] > .ring > svg) {
+	stroke-dashoffset: 0;
+	transition: stroke-dashoffset 0.25s 0.16s ease-out;
+}
+[aria-pressed='true'] > .ring {
+	animation: pop 0.4s;
+}
+
+/* What adds one more to a list. */
+.new {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 38px;
+	color: var(--grey);
+}
+.new .icon {
+	width: 12px;
+	height: 12px;
+}
+
+/* What some of the settings are about. */
+:where(.popup) h3 {
+	margin: 10px 10px 4px;
+	color: var(--grey);
+	font: 500 var(--small);
+}
+:where(.popup) h3:first-child {
+	margin-top: 4px;
+}
 /* A line of settings, or of a list in them. */
 :where(.popup) .row {
 	display: flex;
@@ -267,11 +342,50 @@ textarea {
 :where(.popup) .row small {
 	color: var(--grey);
 }
-/* What one in a list is deleted by is over its end, and with a mouse only while it's pointed
-   at. */
+:where(.popup) .row small {
+	font: 400 var(--small);
+}
+/* A line that's written in. */
+:where(.popup) .field {
+	background: var(--fill);
+	text-overflow: ellipsis;
+}
+:where(.popup) .field::selection {
+	background: var(--mark);
+}
+:where(.popup) .field:focus {
+	background: var(--line);
+}
 .one {
 	position: relative;
+	/* So that one that's pointed at doesn't touch the one that's chosen. */
+	margin-bottom: 2px;
 }
+/* What it's moved by is before its start. */
+.one > .grip {
+	position: absolute;
+	z-index: 1;
+	inset: 0 auto 0 -6px;
+	width: 16px;
+}
+/* A row that's being moved is over the others. */
+.moving {
+	position: relative;
+	z-index: 2;
+	border-radius: 16px;
+	background: var(--bg);
+	box-shadow: var(--raised);
+}
+/* A column's cells are apart, so there it's only a line down each side. */
+.moving:is(th, td) {
+	border-radius: 0;
+	box-shadow:
+		-7px 0 var(--bg),
+		-8px 0 var(--line),
+		1px 0 var(--line);
+}
+/* What one in a list is deleted by is over its end, and with a mouse only while it's pointed
+   at. */
 .one:has(.end) .row {
 	padding-right: 36px;
 }
@@ -281,7 +395,30 @@ textarea {
 	right: 3px;
 }
 @media (hover: hover) {
+	.one:not(:hover) > .grip:not(:focus-visible),
 	.one:not(:hover) .end:not(:has(:focus-visible)) {
+		opacity: 0;
+	}
+}
+/* Or it's moved by its icon, which turns into the grip. */
+.lead > .grip {
+	left: 0;
+	width: 36px;
+	opacity: 0;
+}
+.lead:is(.moving, :has(> .grip:focus-visible)) {
+	& > .grip {
+		opacity: 1;
+	}
+	& > .row > :first-child {
+		opacity: 0;
+	}
+}
+@media (hover: hover) {
+	.lead:hover > .grip {
+		opacity: 1;
+	}
+	.lead:hover > .row > :first-child {
 		opacity: 0;
 	}
 }
@@ -313,17 +450,4 @@ textarea {
 		flip-block,
 		flip-inline,
 		flip-block flip-inline;
-}
-/* What adds one more to a list. */
-.new {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-height: 38px;
-	color: var(--grey);
-	font-weight: 500;
-}
-.new .icon {
-	width: 14px;
-	height: 14px;
 }

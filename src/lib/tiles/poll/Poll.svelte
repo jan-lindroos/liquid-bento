@@ -4,6 +4,7 @@
 	import { teller } from '../../send';
 	import type { Poll, Shown, Vote } from '../../types';
 	import Delete from '../../ui/Delete.svelte';
+	import Grip, { moved } from '../../ui/Grip.svelte';
 	import Icon from '../../ui/Icon.svelte';
 	import { tick as mark } from '../../ui/marks';
 	import { recall, remember } from '../../ui/memory';
@@ -158,12 +159,12 @@
 			<h2 class:blank={!question.trim()}>{question.trim() || 'New poll'}</h2>
 		{/if}
 	</header>
-	<div class="options">
+	<div class="options" role="group" aria-label={many ? 'Several can be chosen' : 'One can be chosen'}>
 		{#if writing}
 			<ul bind:this={list}>
 				{#each options as { id, text }, n (id)}
 					<li class="row">
-						<i class="ring"></i>
+						<Grip what={text || `option ${n + 1}`} onmove={(to) => onchange({ options: moved(options, id, to) })} />
 						{@render box(`Option ${n + 1}`, `Option ${n + 1}`, text, n + 1, (text) => alter(id, text))}
 						<Delete
 							what={text || `option ${n + 1}`}
@@ -173,15 +174,6 @@
 				{/each}
 			</ul>
 			<button class="new" onclick={add}><Icon name="add" />New option</button>
-			<label class="many">
-				Several can be chosen
-				<input
-					type="checkbox"
-					role="switch"
-					checked={many === true}
-					onchange={({ currentTarget }) => onchange({ many: currentTarget.checked || undefined })}
-				/>
-			</label>
 			{#if owner}
 				{#each votes as { id, name } (id)}
 					<div class="voter">
@@ -212,18 +204,15 @@
 					{/if}
 				</button>
 			{:else}
-				{#if !fixed}<button class="new" onclick={onwrite}><Icon name="add" />Write the options</button>{/if}
+				{#if !fixed}<button class="new" onclick={onwrite}><Icon name="add" />Add options</button>{/if}
 			{/each}
 			{#if problem}
 				<p class="problem" role="alert">{problem}</p>
-			{:else if shown.length && (many || name)}
+			{:else if shown.length && name}
 				<p>
-					{#if many}<span>Choose any you like</span>{/if}
-					{#if name}
-						<button class="as" class:asked={naming === ''} onclick={() => (naming === '' ? forget() : (naming = ''))}>
-							You’re {known?.name ?? name}
-						</button>
-					{/if}
+					<button class="as" class:asked={naming === ''} onclick={() => (naming === '' ? forget() : (naming = ''))}>
+						You’re {known?.name ?? name}
+					</button>
 				</p>
 			{/if}
 		{/if}
@@ -247,7 +236,8 @@
 
 <style>
 	section {
-		--gutter: 26px;
+		/* As far from a circle to its option's side as to its top. */
+		--lead: 7px;
 		container: poll / inline-size;
 		anchor-scope: --name;
 		height: 100%;
@@ -258,7 +248,7 @@
 	}
 	/* Level with a note's. */
 	header {
-		padding: 23.5px var(--gutter) 7.5px;
+		padding: 24px var(--gutter) 8px;
 	}
 	h2 {
 		overflow-wrap: anywhere;
@@ -280,7 +270,7 @@
 	}
 	/* Their text is under the question's. */
 	.options {
-		padding: 6px calc(var(--gutter) - 12px) 22px;
+		padding: 4px calc(var(--gutter) - var(--lead)) 16px;
 	}
 	ul {
 		margin: 0;
@@ -295,10 +285,10 @@
 		gap: 10px;
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 42px;
-		margin-bottom: 6px;
-		padding: 9px 14px 9px 12px;
-		border-radius: 21px;
+		min-height: 34px;
+		margin-bottom: 3px;
+		padding: 5px 14px 5px var(--lead);
+		border-radius: 17px;
 		background: var(--fill);
 		text-align: left;
 		overflow: clip;
@@ -307,6 +297,10 @@
 		flex: 1;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	/* So that it's no taller while it's written. */
+	.row :global(.bead) {
+		margin-block: -1px;
 	}
 	.row:has(textarea:focus) {
 		box-shadow: inset 0 0 0 2px var(--line);
@@ -343,35 +337,21 @@
 
 	/* As a to-do's, in blue. */
 	.ring {
+		align-self: start;
+		margin: 2px 0;
+	}
+	/* Where the circle is once it's written. */
+	.row :global(.grip) {
+		position: relative;
 		flex: none;
 		align-self: start;
-		box-sizing: border-box;
 		width: 20px;
-		height: 20px;
-		margin: 2px 0;
-		border-radius: 50%;
-		background: var(--bg);
-		box-shadow: inset 0 0 0 1.5px var(--mark);
-		transition: box-shadow 0.22s ease-out;
+		height: 24px;
 	}
-	.ring :global(svg) {
-		display: block;
-		fill: none;
-		stroke: #fff;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		stroke-dasharray: 1 2;
-		stroke-dashoffset: 1.2;
-		transition: stroke-dashoffset 0.15s;
-	}
-	[aria-pressed='true'] .ring {
-		box-shadow: inset 0 0 0 12px var(--blue);
-		animation: pop 0.4s;
-	}
-	[aria-pressed='true'] .ring :global(svg) {
-		stroke-dashoffset: 0;
-		transition: stroke-dashoffset 0.25s 0.16s ease-out;
+	.row :global(.grip)::after {
+		content: '';
+		position: absolute;
+		inset: -10px -5px -10px -12px;
 	}
 	.people {
 		--round: 20px;
@@ -381,8 +361,7 @@
 	b {
 		min-width: 1ch;
 		color: var(--grey);
-		font-size: 14px;
-		font-weight: 600;
+		font: 500 var(--small);
 		font-variant-numeric: tabular-nums;
 		text-align: right;
 	}
@@ -391,25 +370,17 @@
 	}
 
 	.new,
-	.many,
 	.voter {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		box-sizing: border-box;
-		width: 100%;
-		min-height: 38px;
-		padding: 0 12px;
-	}
-	.new {
-		gap: 13px;
-		padding-left: 15px;
-	}
-	.many {
-		justify-content: space-between;
+		min-height: 34px;
+		padding: 0 var(--lead);
 	}
 	.voter {
 		--round: 20px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		/* Its rim is outside the circles' edge. */
+		padding: 0 14px 0 calc(var(--lead) - 2px);
 	}
 	.voter > span {
 		flex: 1;
@@ -419,14 +390,9 @@
 		white-space: nowrap;
 	}
 	p {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 12px;
-		justify-content: space-between;
-		margin: 8px 12px 0;
+		margin: 8px var(--lead) 0;
 		color: var(--grey);
-		font-size: 14px;
-		line-height: 18px;
+		font: 400 var(--small);
 		overflow-wrap: anywhere;
 	}
 	.problem {
@@ -442,25 +408,24 @@
 		inset: -10px;
 	}
 	@media (hover: hover) {
-		.option:hover:not([aria-pressed='true']) .ring {
-			box-shadow: inset 0 0 0 1.5px var(--blue);
-		}
 		:is(.new, .as):hover {
 			color: var(--ink);
 		}
 	}
 	@media (hover: none) {
+		section {
+			--lead: 12px;
+		}
 		.row {
-			min-height: 46px;
-			padding-block: 11px;
-			border-radius: 23px;
+			min-height: 44px;
+			padding-block: 10px;
+			border-radius: 22px;
 		}
 		.new,
-		.many,
 		.voter {
 			min-height: 44px;
 		}
-		textarea {
+		.row textarea {
 			font-size: 16px;
 		}
 	}

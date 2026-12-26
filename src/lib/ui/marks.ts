@@ -2,7 +2,7 @@ import { format, today } from '../days';
 
 // What to-dos and deadlines look like, in notes and in tables.
 export const tick =
-	'<svg viewBox="0 0 20 20"><path d="M6.1 10.4c1 .6 1.8 1.4 2.5 2.4 1.4-2.3 3.1-4.1 5.3-5.4" pathLength="1" /></svg>';
+	'<svg viewBox="0 0 20 20"><path d="M6.3 10.3 8.8 12.8 13.7 7.2" pathLength="1" /></svg>';
 
 // A deadline, as it stands today.
 export function due(day: string) {

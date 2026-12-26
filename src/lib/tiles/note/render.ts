@@ -40,7 +40,7 @@ const marked = new Marked({
 			const written = (all: Token[] = []) => all.filter((token) => token.type !== 'checkbox');
 			const [first, ...rest] = written(tokens);
 			const text = this.parser.parseInline(written((first as Tokens.Text | undefined)?.tokens));
-			const box = `<input type="checkbox"${checked ? ' checked' : ''}>`;
+			const box = `<input class="ring" type="checkbox"${checked ? ' checked' : ''}>`;
 			return `<li><label>${box}${tick}<span>${text}</span></label>${this.parser.parse(rest)}</li>`;
 		}
 	}
@@ -71,8 +71,7 @@ function read({ name, text }: File, favicons: Record<string, string>) {
 		}
 		if (!/^(https?:|mailto:|tel:|[/#?])/i.test(token.href)) token.href = '';
 		const url = token.type === 'link' && URL.parse(token.href);
-		if (url && url.protocol === 'https:' && !token.tokens?.some(({ type }) => type === 'image'))
-{
+		if (url && url.protocol === 'https:' && !token.tokens?.some(({ type }) => type === 'image')) {
 			// A site can be called constructor, which every object has.
 			const sure = Object.hasOwn(favicons, url.hostname);
 			Object.assign(token, { sure, icon: sure ? favicons[url.hostname] : `${url.origin}/favicon.ico` });

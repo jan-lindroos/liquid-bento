@@ -11,12 +11,8 @@ export const calendar: Kind<Settings> = {
 	size: { w: 12, h: 9 },
 	phone: { w: 8, h: 14 },
 	by: 'settings',
-	// A new one has the calendars of another, on this page if there's one.
-	clean(_, { tiles }) {
-		const other = tiles().find((one) => one.type === 'calendar' && one.calendars.length);
-		const calendars = other?.type === 'calendar' ? other.calendars : [];
-		return { calendars: calendars.map((one) => ({ ...one, show: 'busy' })) };
-	},
+	// A new one is empty, whatever others there are. What's in it is set at an address of its own.
+	clean: () => ({ calendars: [] }),
 	title: () => 'the calendar'
 };
 

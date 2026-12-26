@@ -195,8 +195,7 @@
 		grid-auto-columns: 1fr;
 		grid-auto-flow: column;
 		padding: var(--pad);
-		font-size: 14px;
-		line-height: 18px;
+		font: 400 var(--small);
 		touch-action: pan-y;
 		user-select: none;
 	}
@@ -222,7 +221,7 @@
 	}
 	button {
 		position: relative;
-		padding: 4.5px 10px;
+		padding: 4px 10px;
 		border-radius: 99px;
 		color: var(--grey);
 		font-weight: 500;
@@ -240,7 +239,7 @@
 		button::after {
 			content: '';
 			position: absolute;
-			inset: -8.5px 0;
+			inset: -9px 0;
 		}
 	}
 </style>

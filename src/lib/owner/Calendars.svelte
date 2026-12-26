@@ -9,6 +9,7 @@
 	import { colours, paint } from '$lib/ui/colours';
 	import Days from '$lib/ui/Days.svelte';
 	import Delete from '$lib/ui/Delete.svelte';
+	import Grip, { moved } from '$lib/ui/Grip.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 
 	// The settings of a calendar tile, beside it: the calendars that the owner's put together
@@ -19,7 +20,7 @@
 
 	// With what the calendars at each address call themselves.
 	let all = $state<Settings & { names: Record<string, string | undefined> }>();
-	// The calendar that's gone into, or new to add one.
+	// The calendar that's gone into.
 	let at = $state('');
 	const calendar = $derived(all?.calendars.find(({ id }) => id === at));
 	let problem = $state('');
@@ -42,9 +43,9 @@
 	const names = { off: 'Off', busy: 'Busy', details: 'Details' } as const;
 	const hows = Object.keys(names) as Collected['show'][];
 	const means = {
-		off: 'It isn’t on this page.',
-		busy: 'Others only see when you’re busy.',
-		details: 'Others see titles and who’s invited.'
+		off: 'Nobody sees it.',
+		busy: 'Others see times only.',
+		details: 'Others see titles and guests.'
 	};
 
 	// The days of a heatmap, a week from today until they're chosen.
@@ -58,12 +59,11 @@
 		problem = answer?.ok ? '' : 'Not taken out. Try again.';
 	}
 
-	function make(name = '', from: string[] = []) {
+	function make(name = '', from: string[]) {
 		const id = newId();
 		const taken = all!.calendars.map(({ colour }) => colour);
 		const colour = Object.keys(colours).find((one) => !taken.includes(one)) ?? 'stone';
 		all!.calendars.push({ id, name, colour, from, show: 'busy' });
-		go(id);
 		send();
 	}
 
@@ -109,7 +109,7 @@
 {#snippet address(label: string, into?: Collected, from = '')}
 	<!-- svelte-ignore a11y_autofocus -->
 	<input
-		class="field"
+		class="row field"
 		class:looking
 		aria-label={label}
 		placeholder="iCal address"
@@ -122,7 +122,7 @@
 		onblur={({ currentTarget }) => [from, ''].includes(currentTarget.value.trim()) && (changing = problem = '')}
 		onkeydown={(event) => {
 			if (event.key === 'Enter') event.currentTarget.blur();
-			if (event.key !== 'Escape' || !into) return;
+			if (event.key !== 'Escape') return;
 			// Only this is left, not all the settings.
 			event.preventDefault();
 			event.currentTarget.value = from;
@@ -140,7 +140,7 @@
 				<header style={paint(calendar.colour)}>
 					{@render back()}
 					<input
-						class="title"
+						class="row field"
 						aria-label="Name"
 						placeholder="Name"
 						bind:value={() => calendar?.name, (name) => (calendar.name = name!)}
@@ -151,6 +151,7 @@
 						}}
 					/>
 				</header>
+				<h3>Colour</h3>
 				<div class="colours">
 					{#each Object.keys(colours) as colour}
 						<label class="swatch" style={paint(colour)} title={colour}>
@@ -165,6 +166,7 @@
 						</label>
 					{/each}
 				</div>
+				<h3>Visibility</h3>
 				<Choice
 					options={hows}
 					value={calendar.show}
@@ -177,12 +179,22 @@
 					{#snippet children(how)}{names[how]}{/snippet}
 				</Choice>
 				<p>{means[calendar.show]}</p>
+				<h3>iCal addresses</h3>
 				{#each calendar.from as from (from)}
 					{@const name = all.names[from] || 'A calendar'}
 					{#if changing === from}
 						{@render address(`The iCal address of ${name}`, calendar, from)}
 					{:else}
-						<div class="row">
+						<div class="row one">
+							{#if !changing}
+								<Grip
+									what={name}
+									onmove={(to) => {
+										calendar.from = moved(calendar.from, from, to);
+										send();
+									}}
+								/>
+							{/if}
 							<button class="change" title="Change its iCal address" onclick={() => (changing = from)}>
 								<span>{name}</span><Icon name="edit" />
 							</button>
@@ -199,27 +211,16 @@
 				{#if changing === 'new'}
 					{@render address('Another iCal address', calendar)}
 				{:else}
-					<button class="row off" onclick={() => (changing = 'new')}><Icon name="add" />New iCal address</button>
+					<button class="row new" onclick={() => (changing = 'new')}><Icon name="add" />New iCal address</button>
 				{/if}
-				<label class="field">
-					Logo
-					<input
-						aria-label="Website to take the logo from"
-						placeholder="example.com"
-						bind:value={calendar.site}
-						onchange={send}
-					/>
-				</label>
-			{:else if at}
-				<header>
-					{@render back()}
-					<h2>New calendar</h2>
-				</header>
-				<p>
-					In Google Calendar it’s the secret address, under a calendar’s settings. In Apple’s and Outlook it’s the
-					link you get by publishing a calendar.
-				</p>
-				{@render address('Its iCal address')}
+				<h3>Logo</h3>
+				<input
+					class="row field"
+					aria-label="Website to take the logo from"
+					placeholder="example.com"
+					bind:value={calendar.site}
+					onchange={send}
+				/>
 			{:else}
 				<div class="kind">
 					<Choice
@@ -234,7 +235,9 @@
 				</div>
 				{#if all.heatmap}
 					{@const { from, to } = all.heatmap}
+					<h3>Days</h3>
 					<Days {from} {to} most={31} onchoose={span} />
+					{#if free.length}<h3>People</h3>{/if}
 					{#each free as { id, name } (id)}
 						<div class="row">
 							<span>{name}</span>
@@ -242,9 +245,18 @@
 						</div>
 					{/each}
 				{:else}
+					<h3>Calendars</h3>
 					{#each all.calendars as { id, name, colour, from, show } (id)}
-						<div class="one" out:slide={{ duration: 240 }}>
-							<button class="row" class:off={show === 'off'} style={paint(colour)} title="Change it" onclick={() => go(id)}>
+						<div class="one lead" transition:slide={{ duration: 240 }}>
+							<Grip
+								what={name || 'No name'}
+								onmove={(to) => {
+									all!.calendars = moved(all!.calendars, id, to);
+									send();
+								}}
+								onpress={() => go(id)}
+							/>
+							<button class="row" class:off={show === 'off'} style={paint(colour)} onclick={() => go(id)}>
 								<span class="swatch"></span>
 								<span>{name || 'No name'}</span>
 								{#if show === 'off'}<small>Off</small>{:else if !from.length}<small>Empty</small>{/if}
@@ -252,42 +264,33 @@
 							<div class="end"><Delete what={name || 'No name'} ondelete={() => remove(id)} /></div>
 						</div>
 					{/each}
-					<button class="row off" onclick={() => go('new')}><Icon name="add" />New calendar</button>
-					<label class="field">
-						Booking link
-						<input placeholder="None" bind:value={all.reserve} onchange={send} />
-					</label>
+					{#if changing}
+						{@render address('Its iCal address')}
+						<p class:problem role="status" transition:slide={{ duration: 200 }}>
+							{problem || 'Google’s secret address, or a public link from Apple or Outlook.'}
+						</p>
+					{:else}
+						<button class="row new" onclick={() => (changing = 'new')}><Icon name="add" />New calendar</button>
+					{/if}
+					<h3>Booking link</h3>
+					<input class="row field" aria-label="Booking link" placeholder="None" bind:value={all.reserve} onchange={send} />
 				{/if}
 			{/if}
 		</div>
 	{/key}
-	{#if problem}<p class="problem" role="status" transition:slide={{ duration: 200 }}>{problem}</p>{/if}
+	{#if problem && (at || !changing)}<p class="problem" role="status" transition:slide={{ duration: 200 }}>{problem}</p>{/if}
 </section>
 
 <style>
-	h2 {
-		margin: 0;
-	}
 	/* The way back is where a calendar's colour is in the list. */
 	header {
 		display: flex;
 		align-items: center;
-		gap: 5px;
+		gap: 3px;
 		min-height: 32px;
-		margin: 0 4px;
+		margin-left: 3px;
 	}
-	header h2:first-child {
-		margin-left: 6px;
-	}
-	.title {
-		flex: 1;
-		min-width: 0;
-		font-size: 15px;
-		font-weight: 600;
-		line-height: 20px;
-		text-overflow: ellipsis;
-	}
-	button.row {
+	.one .row {
 		font-weight: 500;
 	}
 	:is(button.row, .row:has(.change)):hover {
@@ -295,13 +298,15 @@
 	}
 	.row > span:not(.swatch) {
 		flex: 1;
+	}
+	.row span:not(.swatch) {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.row > :global(.icon) {
-		width: 14px;
-		margin: 0 -1px;
+	/* Its swatch is smaller than an icon. */
+	.lead > :global(.grip) {
+		width: 32px;
 	}
 	/* What it's deleted by is under the one above. */
 	.row > :global(.delete) {
@@ -316,11 +321,6 @@
 		min-width: 0;
 		min-height: inherit;
 		text-align: left;
-	}
-	.change span {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.change > :global(.icon) {
 		width: 13px;
@@ -338,47 +338,8 @@
 	.kind {
 		margin-bottom: 4px;
 	}
-	small {
-		font-size: 14px;
-		font-weight: 400;
-	}
 	.off .swatch {
 		opacity: 0.35;
-	}
-	.field {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		box-sizing: border-box;
-		width: 100%;
-		min-height: 32px;
-		margin-top: 4px;
-		padding: 0 10px;
-		border-radius: 16px;
-		background: var(--fill);
-		color: var(--grey);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		transition: background 0.15s;
-	}
-	/* In place of a row. */
-	input.field {
-		margin-top: 0;
-	}
-	.field input {
-		flex: 1;
-		min-width: 0;
-		text-overflow: ellipsis;
-	}
-	.field ::selection,
-	.field::selection {
-		background: var(--mark);
-	}
-	.field:is(:focus, :focus-within) {
-		background: var(--line);
-	}
-	input {
-		color: var(--ink);
 	}
 	.colours {
 		display: flex;
@@ -389,7 +350,6 @@
 		position: relative;
 		width: 18px;
 		height: 18px;
-		cursor: pointer;
 		transition: 0.35s var(--spring);
 		transition-property: box-shadow, scale;
 	}
@@ -416,18 +376,14 @@
 		outline: 0;
 	}
 	p {
-		margin: 5px 10px 4px;
-		color: var(--grey);
-		font-size: 14px;
-		line-height: 18px;
-	}
-	/* As far from the bottom as from the sides. */
-	.problem {
 		margin: 6px 10px;
+		color: var(--grey);
+		font: 400 var(--small);
+	}
+	.problem {
 		color: var(--red);
 	}
 	@media (hover: none) {
-		.field,
 		header {
 			min-height: 42px;
 		}

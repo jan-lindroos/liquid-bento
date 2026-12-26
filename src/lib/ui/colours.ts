@@ -10,10 +10,12 @@ export const colours: Record<string, [string, string]> = {
 	stone: ['#a3a9b8', '#7d8496']
 };
 
-// Everyone's own, the same wherever they are.
+// Everyone's own, by their first name alone, so that it's the same wherever they are and however
+// much of their name is there.
 export const hue = (name: string) => {
 	const all = Object.keys(colours);
-	return all[[...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % all.length];
+	const [first] = name.normalize('NFKC').trim().toLowerCase().split(/\s/);
+	return all[[...first].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % all.length];
 };
 export const paint = (name: string) => {
 	const [from, to] = colours[name] ?? colours.stone;

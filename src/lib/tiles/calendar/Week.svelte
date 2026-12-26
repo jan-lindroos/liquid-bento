@@ -16,6 +16,7 @@
 			<div>{String(first + n).padStart(2, '0')}<span>:00</span></div>
 		{/each}
 	</div>
+	<div class="lines"></div>
 	{@render children()}
 </div>
 
@@ -33,14 +34,12 @@
 	}
 	b {
 		color: var(--ink);
-		font-weight: 600;
 	}
 	.hours {
 		display: flex;
 		flex-direction: column;
 		margin-top: 7px;
 		color: var(--grey);
-		font-size: 11px;
 	}
 	/* Each hour is written level with its line. */
 	.hours div {
@@ -53,8 +52,14 @@
 		min-height: 0;
 		height: 0;
 	}
+	.lines {
+		grid-area: 2 / 2 / auto / -1;
+		margin: 7px var(--between) 0 0;
+		box-shadow: 0 1px var(--line);
+		background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% calc(100% / var(--hours));
+	}
 	/* On a phone, or in a tile as narrow, all of them still fit. */
-	@container (max-width: 440px) {
+	@container (max-width: 470px) {
 		.days {
 			grid-template-columns: 24px repeat(var(--days), minmax(0, 1fr));
 		}

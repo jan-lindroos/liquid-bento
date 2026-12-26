@@ -49,9 +49,12 @@
 
 	// Gives the files with one of them changed, which is read again here to be seen at once.
 	async function change(text: string) {
+		const all = notes.some(({ name }) => name === note.name) ? notes : [...notes, note];
+		const files = all.map((one) => (one.name === note.name ? { ...one, text } : one));
+		// With something in place of the text there's only the title, which needs no reading.
+		if (front) return files;
 		const { render } = await import('./render');
-		const files = notes.some(({ name }) => name === note.name) ? notes : [...notes, note];
-		return render(files.map((one) => (one.name === note.name ? { ...one, text } : one)), notes[0].icons);
+		return render(files, notes[0].icons);
 	}
 
 	// What's being written. The title is the heading that the file starts with.
@@ -126,7 +129,7 @@
 	// was followed.
 	const left: { top: number; link: number }[] = [];
 	// Whether the last move was back, and whether the focus was in the file that's leaving.
-	let back = $state(false);
+	let back = false;
 	let focused = false;
 	let depth = 1;
 	$effect.pre(() => {
@@ -134,9 +137,9 @@
 		untrack(() => {
 			back = trail.length < depth;
 			depth = trail.length;
-			leave();
 			if (writing && note.text) onclose();
 		});
+		return leave;
 	});
 
 	function go(to: string[]) {
@@ -360,20 +363,18 @@
 		box-sizing: border-box;
 		width: fit-content;
 		max-width: calc(100% - 32px);
-		padding: 23.5px 26px 11.5px;
+		padding: 24px var(--gutter) 4px;
 	}
 	h2,
 	header input {
 		min-width: 0;
-		font-size: 17px;
-		line-height: 22px;
-		font-weight: 600;
 		overflow-wrap: break-word;
 	}
 	/* Over what makes the whole title the way back. */
 	header input {
 		z-index: 1;
 		width: 100cqw;
+		font: 500 var(--large);
 	}
 	header button {
 		flex: none;
@@ -388,7 +389,7 @@
 	header button::after {
 		content: '';
 		position: absolute;
-		inset: 10px 12px 0;
+		inset: 16px 12px -4px;
 		border-radius: 12px;
 	}
 	header button:focus-visible {
@@ -403,11 +404,11 @@
 	textarea {
 		flex: 1;
 		min-height: 0;
-		padding: 6px 26px 26px;
+		padding: 8px var(--gutter) var(--gutter);
 		overflow: auto;
 		overflow-wrap: break-word;
 		scrollbar-width: none;
-		mask: linear-gradient(transparent, #000 8px calc(100% - 26px), transparent);
+		mask: linear-gradient(transparent, #000 8px calc(100% - var(--gutter)), transparent);
 	}
 
 	textarea {
@@ -433,21 +434,17 @@
 		h5,
 		h6 {
 			margin: 24px 0 8px;
-			font-size: 15px;
-			line-height: 21px;
-			font-weight: 600;
 		}
-		h1 {
-			font-size: 17px;
-		}
-		h2 {
-			font-size: 16px;
+		h2,
+		h3 {
+			font: inherit;
+			font-weight: 500;
 		}
 		h4,
 		h5,
 		h6 {
 			color: var(--grey);
-			font-size: 14px;
+			font: 500 var(--small);
 		}
 		p,
 		ul,
@@ -456,9 +453,6 @@
 		pre,
 		table {
 			margin: 10px 0;
-		}
-		strong {
-			font-weight: 600;
 		}
 		/* Timeless Sans keeps its italics on an axis of their own. */
 		em {
@@ -528,7 +522,7 @@
 			font: 13px/1 ui-monospace, monospace;
 		}
 		pre {
-			padding: 13px 16px;
+			padding: 14px 16px;
 			border-radius: 14px;
 			background: var(--fill);
 			overflow-x: auto;
@@ -564,8 +558,7 @@
 		}
 		th {
 			color: var(--grey);
-			font-size: 14px;
-			font-weight: 500;
+			font: 500 var(--small);
 		}
 		tr:last-child td {
 			border-bottom: 0;
@@ -598,8 +591,7 @@
 			font-weight: 500;
 			text-align: left;
 			vertical-align: bottom;
-			transition: 0.2s;
-			transition-property: background, box-shadow, translate;
+			transition: background 0.2s;
 		}
 		[data-to] > span {
 			min-width: 0;
@@ -615,8 +607,8 @@
 		[data-to]:active {
 			background: #dfe9ff;
 		}
-		/* To-dos. The circle fills from its rim as the tick draws itself, and then
-		   a line runs through the text, however many lines that takes. */
+		/* To-dos. Once one's ticked a line runs through its text, however many lines that
+		   takes. */
 		li:has(> label) {
 			margin-left: -20px;
 			list-style: none;
@@ -632,31 +624,7 @@
 		label > :is(input, svg) {
 			position: absolute;
 			left: 0;
-			top: calc(var(--space, 0px) + (1lh - 20px) / 2);
-			width: 20px;
-			height: 20px;
-		}
-		[type='checkbox'] {
-			appearance: none;
-			border-radius: 50%;
-			box-shadow: inset 0 0 0 1.5px var(--mark);
-			cursor: pointer;
-		}
-		input:checked {
-			box-shadow: inset 0 0 0 12px var(--green);
-		}
-		label > svg {
-			fill: none;
-			stroke: #fff;
-			stroke-width: 2;
-			stroke-linecap: round;
-			stroke-linejoin: round;
-			stroke-dasharray: 1 2;
-			stroke-dashoffset: 1.2;
-			pointer-events: none;
-		}
-		:checked ~ svg {
-			stroke-dashoffset: 0;
+			top: calc(var(--space, 0px) + round(down, (1lh - 20px) / 2, 1px));
 		}
 		label > span {
 			background: linear-gradient(var(--mark), var(--mark)) 0 55% / 0 1.5px no-repeat;
@@ -669,13 +637,11 @@
 		/* Deadlines, which only matter until the to-do is done. */
 		time {
 			display: inline-block;
-			padding: 0 7px;
+			padding: 1px 7px;
 			border-radius: 99px;
 			background: var(--fill);
 			color: var(--grey);
-			font-size: 14px;
-			line-height: 20px;
-			font-weight: 500;
+			font: 500 var(--small);
 			white-space: nowrap;
 		}
 		.soon {
@@ -691,12 +657,6 @@
 			color: inherit;
 		}
 
-		.live input {
-			transition: box-shadow 0.22s ease-out;
-		}
-		.live > svg {
-			transition: stroke-dashoffset 0.15s;
-		}
 		.live > span {
 			transition:
 				background-size 0.25s ease-out,
@@ -705,9 +665,6 @@
 		.live :checked,
 		.live :checked ~ svg {
 			animation: pop 0.4s;
-		}
-		.live :checked ~ svg {
-			transition: stroke-dashoffset 0.25s 0.16s ease-out;
 		}
 		.live :checked ~ span {
 			transition:
@@ -729,9 +686,6 @@
 			}
 			[data-to]:hover {
 				background: #dfe9ff;
-			}
-			label:hover input:not(:checked) {
-				box-shadow: inset 0 0 0 1.5px var(--green);
 			}
 		}
 	}

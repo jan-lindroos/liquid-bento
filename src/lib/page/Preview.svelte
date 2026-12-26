@@ -109,13 +109,12 @@
 		position: fixed;
 		z-index: 5;
 		box-sizing: border-box;
-		padding: 14px 16px;
+		padding: 16px;
 		border-radius: 20px;
 		background: var(--bg);
 		box-shadow: var(--lifted);
 		color: inherit;
-		font-size: 14px;
-		line-height: 19px;
+		font: 400 var(--small);
 		text-decoration: none;
 		overflow: clip;
 	}
@@ -125,7 +124,7 @@
 	.picture {
 		display: block;
 		width: calc(100% + 32px);
-		margin: -14px -16px 12px;
+		margin: -16px -16px 12px;
 		aspect-ratio: 1.91;
 		background: var(--fill);
 		object-fit: cover;
@@ -139,11 +138,8 @@
 		overflow: hidden;
 		overflow-wrap: anywhere;
 	}
-	b {
-		font-weight: 600;
-	}
 	p {
-		margin: 3px 0 0;
+		margin: 4px 0 0;
 		color: var(--grey);
 	}
 	small {

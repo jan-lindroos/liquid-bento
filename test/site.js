@@ -20,6 +20,7 @@ const routes = {
 	'/shared': { GET: (await import('../src/routes/shared/+page.server.ts')).load },
 	'/shared/calendar': await import('../src/routes/shared/calendar/+server.ts'),
 	'/shared/live': await import('../src/routes/shared/live/+server.ts'),
+	'/shared/order': await import('../src/routes/shared/order/+server.ts'),
 	'/shared/preview': await import('../src/routes/shared/preview/+server.ts'),
 	'/shared/settings': await import('../src/routes/shared/settings/+server.ts'),
 	'/shared/times': await import('../src/routes/shared/times/+server.ts'),
