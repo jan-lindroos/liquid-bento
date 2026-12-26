@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { add, clock, format, monday, month as later } from '../../days';
+	import { together } from '../../names';
 	import type { Dates, Event } from '../../types';
 	import Arrows from '../../ui/Arrows.svelte';
 	import Choice from '../../ui/Choice.svelte';
@@ -9,12 +10,7 @@
 	import Week from './Week.svelte';
 
 	// Today only decides which weeks and months can be shown. It isn't marked.
-	let {
-		events,
-		calendars,
-		today,
-		reserve
-	}: { events: Event[]; calendars: Dates['calendars']; today: string; reserve?: string } = $props();
+	let { events, missing, calendars, today, reserve }: Dates & { today: string } = $props();
 
 	const views = ['Week', 'Month'] as const;
 	let view = $state<(typeof views)[number]>('Week');
@@ -140,6 +136,9 @@
 			/>
 		</div>
 	</header>
+	{#if missing.length}
+		<p>Some events are missing, as {together(missing)} can’t be read just now.</p>
+	{/if}
 	<div class="scroll">
 		{#if view === 'Month'}
 			<div class="month">
@@ -251,6 +250,10 @@
 		section:not(:hover) :global(.arrows:not(:has(:focus-visible))) {
 			opacity: 0;
 		}
+	}
+	p {
+		margin: 0 var(--gutter) 10px;
+		color: var(--grey);
 	}
 	/* As far from the tile's side as from its top, around the corner. */
 	.views {

@@ -107,10 +107,8 @@
 		/>
 	{:else if tile.heatmap}
 		<Heatmap {page} {tile} range={tile.heatmap} onfree={(free) => onsaid({ free })} />
-	{:else if dates?.events}
-		<Calendar {...dates} events={dates.events} {today} />
 	{:else if dates}
-		<p>The calendar can’t be read just now.</p>
+		<Calendar {...dates} {today} />
 	{/if}
 </div>
 {#snippet setting()}
@@ -168,10 +166,6 @@
 		height: 100%;
 		border-radius: inherit;
 		overflow: hidden;
-	}
-	p {
-		margin: 24px var(--gutter);
-		color: var(--grey);
 	}
 	.several {
 		justify-content: space-between;

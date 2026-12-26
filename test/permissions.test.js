@@ -68,6 +68,24 @@ test('only links on a page are looked up, and never where a calendar is from', a
 	for (const id of ['off', 'none']) assert.equal((await about('https://1.1.1.1/a', id)).status, 404);
 });
 
+test('a calendar that can’t be reached is missing, and the rest are there', async (t) => {
+	const now = new Date();
+	const stamp = (hour) => new Date(Date.UTC(now.getFullYear(), now.getMonth(), 10, hour)).toISOString().replace(/[-:]|\.000/g, '');
+	const ics = `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:${stamp(9)}\r\nDTEND:${stamp(10)}\r\nSUMMARY:A\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`;
+	t.mock.method(console, 'error', () => {});
+	t.mock.method(globalThis, 'fetch', async (url) => (String(url).endsWith('up') ? new Response(ics) : new Response('', { status: 503 })));
+	const from = (...ends) => ends.map((end) => `https://calendar.example/${end}`);
+	change(({ pages }) => pages.push({ id: 'some', name: 'S', fixed: true, tiles: [
+		{ id: 'k', type: 'calendar', ...place, calendars: [
+			{ id: 'a', name: 'A', colour: 'sky', from: from('up'), show: 'details' },
+			{ id: 'b', name: 'B', colour: 'sky', from: from('up', 'down'), show: 'busy' }
+		] }
+	] }));
+	const { events, missing } = (await ask(guest, 'GET', '/shared?magic=some')).data.dates.k;
+	assert.deepEqual(events.map(({ calendar, title }) => [calendar, title]), [['a', 'A'], ['b', undefined]]);
+	assert.deepEqual(missing, ['B']);
+});
+
 test('a guest adds tiles, and only takes away guests’', async () => {
 	assert.equal((await live(guest, 'open', { put: { mine: { type: 'markdown', ...place, guest: false } } })).status, 204);
 	assert.equal(page('open').tiles.at(-1).guest, true);

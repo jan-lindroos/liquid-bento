@@ -1,7 +1,7 @@
 import { favicons } from '$lib/server/favicons';
 import { merge, parse, split, type Feed } from '$lib/server/ical';
 import { read } from '$lib/server/store';
-import type { Collected, Dates, Tile } from '$lib/types';
+import type { Dates, Tile } from '$lib/types';
 
 // What a calendar said is kept for a while, and those who ask at once share an answer. If it
 // can't be reached after that, it's as it last was.
@@ -52,27 +52,26 @@ async function shows({ calendars: all, reserve }: Tile & { type: 'calendar' }): 
 	const calendars = Object.fromEntries(
 		shown.map(({ id, name, colour, site }) => [id, { name, colour, logo: site && logos[site] }])
 	);
-	try {
-		const events = await Promise.all(shown.map((one) => (one.show === 'details' ? named(one) : times(one))));
-		return { events: events.flat(), calendars, reserve };
-	} catch (problem) {
-		console.error(problem);
-		return { calendars, reserve };
-	}
-}
-
-// Only when it's busy.
-async function times({ id, from }: Collected) {
-	const feeds = await Promise.all(from.map(get));
-	return merge(feeds.flatMap(({ items }) => items.flatMap((item) => split(id, item))));
-}
-
-// With titles and the first names of the others in them.
-async function named({ id, from }: Collected) {
-	const feeds = await Promise.all(from.map(get));
-	return feeds.flatMap(({ items }) =>
-		items.flatMap((item) => split(id, item).map((piece) => ({ ...piece, title: item.title, people: item.people })))
+	// One that can't be reached doesn't take the others with it, but it's said that it's missing,
+	// or it would look as if nothing was on.
+	const missing = new Set<string>();
+	const events = await Promise.all(
+		shown.map(async ({ id, name, from, show }) => {
+			const feeds = await Promise.all(
+				from.map((address) =>
+					get(address).catch((problem) => {
+						console.error(problem);
+						missing.add(name || 'a calendar');
+					})
+				)
+			);
+			const items = feeds.flatMap((feed) => feed?.items ?? []);
+			// Only when it's busy, or with titles and the first names of the others in them.
+			if (show !== 'details') return merge(items.flatMap((item) => split(id, item)));
+			return items.flatMap((item) => split(id, item).map((piece) => ({ ...piece, title: item.title, people: item.people })));
+		})
 	);
+	return { events: events.flat(), calendars, reserve, missing: [...missing] };
 }
 
 // What the calendars at some addresses call themselves, for the owner.

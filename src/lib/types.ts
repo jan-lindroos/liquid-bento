@@ -99,9 +99,10 @@ export type Event = {
 	title?: string;
 	people?: string[];
 };
-// What calendars show. Without events they couldn't be read.
+// What calendars show, and the names of those that couldn't all be read.
 export type Dates = {
-	events?: Event[];
+	events: Event[];
+	missing: string[];
 	calendars: Record<string, { name: string; colour: string; logo?: string }>;
 	reserve?: string;
 };
