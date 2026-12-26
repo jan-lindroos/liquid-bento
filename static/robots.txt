@@ -1,0 +1,3 @@
+# allow crawling everything but what's shared by magic link, which is for whoever it's sent to
+User-agent: *
+Disallow: /shared/

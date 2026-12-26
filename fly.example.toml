@@ -1,0 +1,28 @@
+# Copy this to fly.toml and put your app's name in it, here and in ORIGIN.
+app = 'my-bento'
+primary_region = 'lhr'
+
+[env]
+  ORIGIN = 'https://my-bento.fly.dev'
+  # Other hosts that lead to that one, with commas between them.
+  # ALIASES = 'example.org,www.example.org'
+  # Where the calendars' times are.
+  TZ = 'Europe/London'
+  # Where somebody's times are from, as only so many are taken from one place.
+  ADDRESS_HEADER = 'Fly-Client-IP'
+
+# Everything that's changed on the site.
+[mounts]
+  source = 'data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # One small machine that stays awake, so that nobody waits for it to start.
+  auto_stop_machines = 'off'
+  min_machines_running = 1
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '256mb'

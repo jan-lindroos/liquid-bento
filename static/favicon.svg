@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+	<linearGradient id="sunset" x2=".6" y2="1"><stop stop-color="#ffb02e" /><stop offset="1" stop-color="#ff6f91" /></linearGradient>
+	<rect x="1.2" y="5" width="16" height="25.8" rx="5.6" fill="url(#sunset)" />
+	<rect x="19.2" y="18.8" width="9.6" height="12" rx="4.2" fill="#1db585" />
+	<rect x="19.4" y="1.6" width="10.6" height="13.4" rx="4.6" fill="#984de0" transform="rotate(17 24.7 8.3)" />
+</svg>

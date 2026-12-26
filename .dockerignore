@@ -1,0 +1,11 @@
+node_modules/
+.svelte-kit/
+build/
+.git/
+.idea/
+.claude/
+.vercel/
+.env
+.env.*
+.DS_Store
+data/

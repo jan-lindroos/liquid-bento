@@ -1,0 +1,32 @@
+# What the site is before anything's been changed on it.
+pages:
+  - id: home
+    name: My site
+    fixed: true
+    tiles:
+      - id: hello
+        type: markdown
+        x: 0
+        y: 0
+        w: 9
+        h: 6
+        files:
+          - name: Hello.md
+            text: |
+              # Hello
+
+              This is a page of tiles, and all of them can be changed.
+
+              - [x] Put the site online
+              - [ ] Open the owner's link, which it printed as it started
+              - [ ] Drag this tile somewhere else
+              - [ ] Point at an empty space to add another
+
+              There's more in [Notes](Notes.md).
+          - name: Notes.md
+            text: |
+              # Notes
+
+              Notes are markdown. Link to another file, as in `[Ideas](Ideas.md)`, and it's a page inside this one.
+
+              To share something, make a new page from the button at the bottom left. Anyone with its link can open it.

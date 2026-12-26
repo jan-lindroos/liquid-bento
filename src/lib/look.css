@@ -1,0 +1,329 @@
+/* Free to use on a site. Its licence is beside it. */
+@font-face {
+	font-family: 'Timeless Sans';
+	font-weight: 300 800;
+	font-display: swap;
+	src: url('./fonts/TimelessSansVF.woff2') format('woff2');
+}
+
+/* What every part of the site has in common. */
+html {
+	color-scheme: light;
+	background: #fff;
+	scrollbar-width: none;
+}
+html,
+body {
+	height: 100%;
+}
+body {
+	margin: 0;
+	--ink: #1a1a1a;
+	/* The only greys: for text, marks such as empty circles, lines and what should stand
+	   out a little, and the faintest backgrounds. */
+	--grey: #707075;
+	--mark: #c6c7ce;
+	--line: #eeeef1;
+	--fill: #f7f7f9;
+	--bg: #fff;
+	--blue: #4b7bec;
+	--red: #c92f2f;
+	--blush: #fbdfdf;
+	--green: #4cb35a;
+	--shadow: 0 1px 3px rgb(20 30 60 / 0.07), 0 8px 28px rgb(20 30 60 / 0.09);
+	--raised: 0 1px 2px rgb(20 30 60 / 0.08), 0 2px 8px rgb(20 30 60 / 0.1);
+	--lifted: 0 2px 6px rgb(20 30 60 / 0.08), 0 24px 64px rgb(20 30 60 / 0.2);
+	/* A little past where it's going, and back. */
+	--spring: cubic-bezier(0.3, 1.4, 0.5, 1);
+	--footer: 0px;
+	color: var(--ink);
+	font: 400 15px/21px 'Timeless Sans', system-ui, sans-serif;
+}
+h1,
+h2 {
+	margin: 0;
+	font-size: 17px;
+	line-height: 22px;
+	font-weight: 600;
+}
+button,
+input,
+textarea {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+}
+button,
+label,
+[role='switch'] {
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+/* What's written in shows that by its cursor. */
+input:not([type='checkbox']),
+textarea {
+	outline: 0;
+}
+::placeholder {
+	color: var(--grey);
+	opacity: 1;
+}
+:focus-visible {
+	outline: 2px solid var(--blue);
+	outline-offset: 2px;
+}
+.icon {
+	display: block;
+	flex: none;
+	width: 18px;
+	height: 18px;
+	fill: currentColor;
+	pointer-events: none;
+}
+@media (hover: hover) {
+	:is(a, button):hover > .icon {
+		animation: pop 0.5s;
+	}
+}
+.bubble {
+	border-radius: 99px;
+	background: var(--bg);
+	box-shadow: var(--shadow);
+}
+/* A small round button. A little more than what's seen of it can be pressed. */
+.bead {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 26px;
+	height: 26px;
+	border-radius: 99px;
+	background: var(--bead, none);
+	color: var(--grey);
+	transition: 0.35s var(--spring);
+}
+.bead::after {
+	content: '';
+	position: absolute;
+	inset: -5px -3px;
+}
+.bead .icon {
+	width: 15px;
+	height: 15px;
+	transition: inherit;
+}
+.bead:is(:hover, [aria-pressed='true']) {
+	background: color-mix(in srgb, var(--blue) 16%, var(--bg));
+	color: var(--blue);
+}
+.bead:active {
+	scale: 1.15 0.95;
+}
+/* Squashed, then stretched, like a drop. */
+@keyframes pop {
+	25% {
+		scale: 1.14 0.8;
+	}
+	55% {
+		scale: 0.93 1.12;
+	}
+	80% {
+		scale: 1.03 0.98;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	::before,
+	::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
+
+/* Settings, that run out of their button like a drop. */
+.popup {
+	position: fixed;
+	inset: auto 14px 60px auto;
+	box-sizing: border-box;
+	width: min(264px, 100vw - 32px);
+	max-height: calc(100dvh - 80px);
+	margin: 0;
+	padding: 8px;
+	overflow: auto;
+	scrollbar-width: none;
+	border: 0;
+	border-radius: 24px;
+	background: var(--bg);
+	/* As far to each side, so that it doesn't darken the button that it's from. */
+	box-shadow:
+		0 1px 4px rgb(20 30 60 / 0.07),
+		0 0 48px -4px rgb(20 30 60 / 0.17);
+	color: var(--ink);
+	transform-origin: calc(100% - 19px) 100%;
+	opacity: 0;
+	scale: 0.7 0.4;
+	transition:
+		scale 0.4s var(--spring),
+		opacity 0.15s,
+		display 0.2s allow-discrete,
+		overlay 0.2s allow-discrete;
+}
+.popup:popover-open {
+	opacity: 1;
+	scale: 1;
+}
+@starting-style {
+	.popup:popover-open {
+		opacity: 0;
+		scale: 0.7 0.4;
+	}
+}
+
+/* On or off, a drop in a groove as in the switches between more. Its front edge is
+   quicker than the one behind. */
+[role='switch'] {
+	flex: none;
+	position: relative;
+	width: 36px;
+	height: 22px;
+	border-radius: 99px;
+	background: var(--line);
+	appearance: none;
+	transition: background 0.25s;
+}
+[role='switch']::before {
+	content: '';
+	position: absolute;
+	inset: 3px 13px 3px 3px;
+	border-radius: 99px;
+	background: var(--bg);
+	box-shadow: var(--raised);
+	transition:
+		left 0.18s ease-out,
+		right 0.45s var(--spring),
+		background 0.25s;
+}
+[role='switch']:checked {
+	background: color-mix(in srgb, var(--blue) 22%, var(--bg));
+}
+[role='switch']:checked::before {
+	right: 3px;
+	left: 13px;
+	background: var(--blue);
+	transition:
+		left 0.45s var(--spring),
+		right 0.18s ease-out,
+		background 0.25s;
+}
+/* Pressed, it starts to run. */
+[role='switch']:active::before {
+	right: 8px;
+}
+[role='switch']:checked:active::before {
+	right: 3px;
+	left: 8px;
+}
+.swatch {
+	flex: none;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: linear-gradient(var(--from), var(--to));
+}
+@media (max-width: 860px) {
+	.popup {
+		right: 16px;
+		bottom: 68px;
+	}
+}
+/* Smaller than that a phone zooms in to what's written. */
+@media (hover: none) {
+	.popup input {
+		font-size: 16px;
+	}
+}
+
+/* A line of settings, or of a list in them. */
+:where(.popup) .row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 32px;
+	padding: 0 10px;
+	border-radius: 16px;
+	text-align: left;
+	transition: background 0.15s;
+}
+:where(.popup) .row.off,
+:where(.popup) .row small {
+	color: var(--grey);
+}
+/* What one in a list is deleted by is over its end, and with a mouse only while it's pointed
+   at. */
+.one {
+	position: relative;
+}
+.one:has(.end) .row {
+	padding-right: 36px;
+}
+.one .end {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+}
+@media (hover: hover) {
+	.one:not(:hover) .end:not(:has(:focus-visible)) {
+		opacity: 0;
+	}
+}
+@media (hover: none) {
+	:where(.popup) .row {
+		min-height: 42px;
+	}
+	.one .end {
+		top: 8px;
+		right: 8px;
+	}
+}
+
+/* What comes out beside something to ask for more, on the side with room. */
+.pop {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 8px;
+	border: 0;
+	border-radius: 24px;
+	background: var(--bg);
+	box-shadow: var(--lifted);
+	color: var(--ink);
+	cursor: default;
+}
+.pop[popover] {
+	position: fixed;
+	position-try-fallbacks:
+		flip-block,
+		flip-inline,
+		flip-block flip-inline;
+}
+/* What adds one more to a list. */
+.new {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 38px;
+	color: var(--grey);
+	font-weight: 500;
+}
+.new .icon {
+	width: 14px;
+	height: 14px;
+}

@@ -1,0 +1,14 @@
+node_modules/
+/.svelte-kit/
+build/
+.idea/
+.claude/
+
+.DS_Store
+.env
+.env.*
+!.env.example
+.vercel
+
+# The pages, and what’s been uploaded to them.
+/data/
